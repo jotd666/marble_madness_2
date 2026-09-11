@@ -1,4 +1,3 @@
-; Jim Power slave
 	INCDIR	Include:
 	INCLUDE	whdload.i
 	INCLUDE	whdmacros.i

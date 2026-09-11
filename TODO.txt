@@ -1,0 +1,3 @@
+- finish patching ROM
+- 0x4000 tiles in MAME, only 0x1000 tiles here!
+- sprite format not properly ripped, plus 0x4000 sprites too (and cluts???...)

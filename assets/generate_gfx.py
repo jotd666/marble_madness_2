@@ -65,7 +65,7 @@ def write_tiles(blocks,size,f):
 
 game_name = "marble_madness_2"
 text_bitmap = " .=#/:_%()@&*+:;!12345678abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-nb_tiles = 0x1000
+nb_tiles = 0x1000  # nb tiles per file pair
 tiles = []
 
 for tile_name_l,tile_name_h in zip(["pf0l.3p",
@@ -84,7 +84,7 @@ for tile_name_l,tile_name_h in zip(["pf0l.3p",
             # each 8x8 tile is 64 bytes each, using chunky pixel palette-indexed
             # value (simple is great!!)
             block = []
-            for i in range(32):
+            for i in range((8*8)//2):
                 block.append(ord(fl.read(1)))
                 block.append(ord(fh.read(1)))
             current = bytearray(block)
@@ -106,7 +106,7 @@ for sprite_name_h,sprite_name_l in zip(["mo0l.7p",
     with open(tiles_file_l,"rb") as fl,open(tiles_file_h,"rb") as fh:
         for _ in range(nb_sprites):
             block = []
-            for i in range(128*4):
+            for i in range((32*16)//2):
                 block.append(ord(fl.read(1)))
                 block.append(ord(fh.read(1)))
             current = bytearray(block)
@@ -119,7 +119,7 @@ nb_tiles = len(tiles)
 ##    dump_image("tiles",(8,8),t,palette,i)
 
 for i,s in enumerate(sprites,1):
-    dump_image("sprites",(32,32),s,palette,i)
+    dump_image("sprites",(16,32),s,palette,i)
 
 if False:
     with open(os.path.join(this_dir,f"{game_name}_gfx.h"),"w") as f:
