@@ -1,6 +1,4 @@
 HIGH PRIORITY:
-- test on WinUAE/real A1200 (only validated on test benches): copper list (PAL wait, ring wrap
-  split blocks), fmode=3 + DDFSTOP 0xA0 for 320 pixels, interrupts under WHDLoad
 - log the graphics of the whole game in MAME (tools/mame/log_usage.lua), recompute the palette
   clusters with the palette dumps of all levels, check chip memory (per-level loading of
   tiles/bobs like Bad Dudes if needed)
@@ -8,6 +6,8 @@ HIGH PRIORITY:
   Idea: 1-bit priority plane per ring line (built with the tiles, 8 bytes per tile), extra
   blit to compute mask AND NOT priority for low priority objects overlapping priority pixels
 - sound: map JSA commands to samples/modules (osd_sound_command)
+- on the edges the marble pic "rotates" (take screenshot)
+- log by context
 
 MEDIUM PRIORITY:
 - SLIP bands: objects only visible in some bands should be clipped (text boxes)
