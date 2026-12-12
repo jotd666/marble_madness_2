@@ -1,0 +1,66 @@
+# Marble Madness II (Amiga AGA) - same build process as Bad Dudes / Commando
+#
+# cd src
+# make -f ../makefile.am [RELEASE_BUILD=1]
+#
+# generated files:
+# - src/patchlist.68k, src/marble_madness_2_relocs.68k (tools/generate_patches.py,
+#   needs the disassembly src/marble_madness_2.s or MM2_ASM=path)
+# - src/amiga/gfx_sizes.inc, data/*.bin (assets/amiga/convert_graphics.py)
+# data dir also needs the original program ROMs: ROM0H.20C ROM0L.18C ROM1H.20E ROM1L.18E
+
+PROGNAME = marble_madness_2
+MAIN = ..\data\$(PROGNAME)
+
+ifdef RELEASE_BUILD
+OPT_RELEASE = --defsym RELEASE=1
+endif
+
+# Bebbo's package usually installs itself there
+GCC_BIN = C:\amiga-gcc\bin
+ASM_BASE = m68k-amigaos-as -c --defsym __amiga__=1
+ASM = $(ASM_BASE) -m68020 $(OPT_RELEASE)
+WHDLOADER = ..\MarbleMadness2.slave
+WHDLOADER_CHIP = ..\MarbleMadness2_chip.slave
+AMIGASRC = amiga
+SOURCE = $(AMIGASRC)/MarbleMadness2HD.s
+GENPATCHES_PY = ..\tools\generate_patches.py
+CONVERT_GFX_PY = ..\assets\amiga\convert_graphics.py
+
+# those 2 are defined for my PC, should include whdload.i
+# and system includes.
+HDBASE = K:\jff\AmigaHD
+WHDBASE = $(HDBASE)\PROJETS\HDInstall\DONE\WHDLoad
+WHDASM = vasmm68k_mot -DDATETIME -I$(HDBASE)/amiga39_JFF_OS/include -I$(WHDBASE)\Include -I$(WHDBASE) -devpac -nosym -Fhunkexe
+
+# leave amiga.o first
+OBJS = amiga.o $(PROGNAME).o ReadJoyPad.o
+
+all: $(MAIN) $(WHDLOADER) $(WHDLOADER_CHIP)
+
+clean:
+	del $(OBJS) "$(MAIN)"
+
+$(MAIN): $(OBJS)
+	m68k-amigaos-ld -o $(MAIN) $(OBJS)
+
+patchlist.68k $(PROGNAME)_relocs.68k: $(GENPATCHES_PY) ..\tools\patches_manual.py
+	cmd /c $(GENPATCHES_PY)
+
+$(AMIGASRC)/gfx_sizes.inc: $(CONVERT_GFX_PY)
+	cmd /c $(CONVERT_GFX_PY) 6
+
+$(PROGNAME).o: $(PROGNAME).68k $(PROGNAME)_relocs.68k patchlist.68k $(PROGNAME).inc
+	$(ASM) $(PROGNAME).68k -o $(PROGNAME).o
+amiga.o: $(AMIGASRC)/amiga.68k $(AMIGASRC)/mm2_renderer.68k $(AMIGASRC)/gfx_sizes.inc $(PROGNAME).inc $(AMIGASRC)/ReadJoyPad.i
+	$(ASM) -I$(AMIGASRC) -I$(AMIGASRC)/mit_includes $(AMIGASRC)/amiga.68k -o amiga.o
+ReadJoyPad.o: $(AMIGASRC)/ReadJoyPad.68k $(AMIGASRC)/ReadJoyPad.i
+	$(ASM) -I$(AMIGASRC) -I$(AMIGASRC)/mit_includes $(AMIGASRC)/ReadJoyPad.68k -o ReadJoyPad.o
+
+$(WHDLOADER) : $(SOURCE)
+	wdate.py> datetime
+	$(WHDASM) -o $(WHDLOADER) $(SOURCE)
+
+$(WHDLOADER_CHIP) : $(SOURCE)
+	wdate.py> datetime
+	$(WHDASM) -DCHIP_ONLY -o $(WHDLOADER_CHIP) $(SOURCE)

@@ -1,19 +1,36 @@
+;  :Program.	MarbleMadness2HD.s
+;  :Contents.	Slave for "Marble Madness II" (arcade port)
+;  :Author.	JOTD
+;  :History.	2026 initial version
+;  :Requires.	-
+;  :Copyright.	Public Domain
+;  :Language.	68000 Assembler
+;  :Translator.	vasm (devpac syntax)
+;
+; the arcade program ROM is loaded at address 0 (no ROM relocation):
+; the program chip hunks start at START_CHIP, after the 512K of ROM.
+; CHIP_ONLY: no fast memory needed (A1200 with 2MB chip)
+
 	INCDIR	Include:
 	INCLUDE	whdload.i
 	INCLUDE	whdmacros.i
+
 ;CHIP_ONLY
+
+ROM_SIZE = $80000
+START_CHIP = ROM_SIZE
 	IFD	CHIP_ONLY
-CHIPMEMSIZE = $200000
-EXPMEMSIZE = 0
+FASTMEMSIZE = 0
+; program loaded (public hunks) at the end of chip memory
+EXE_LOAD_ADDRESS = $160000
 	ELSE
-CHIPMEMSIZE = $200000
-EXPMEMSIZE = $200000
+FASTMEMSIZE = $100000
 	ENDC
-	
+
 _base	SLAVE_HEADER					; ws_security + ws_id
-	dc.w	17					; ws_version (was 10)
-	dc.w	WHDLF_NoError|WHDLF_ReqAGA|WHDLF_Req68020
-	dc.l	CHIPMEMSIZE					; ws_basememsize
+	dc.w	17					; ws_version
+	dc.w	WHDLF_NoError|WHDLF_ReqAGA|WHDLF_Req68020|WHDLF_EmulTrap
+	dc.l	$200000					; ws_basememsize
 	dc.l	0					; ws_execinstall
 	dc.w	start-_base		; ws_gameloader
 	dc.w	_data-_base					; ws_currentdir
@@ -23,7 +40,7 @@ _keydebug
 _keyexit
 	dc.b	$59					; ws_keyexit
 _expmem
-	dc.l	EXPMEMSIZE					; ws_expmem
+	dc.l	FASTMEMSIZE					; ws_expmem
 	dc.w	_name-_base				; ws_name
 	dc.w	_copy-_base				; ws_copy
 	dc.w	_info-_base				; ws_info
@@ -31,18 +48,11 @@ _expmem
     dc.l    $0         ; kicksize
     dc.w    $0         ; kickcrc
     dc.w    _config-_base
-;---
 _config
-;	dc.b    "C1:X:invincibility:0;"    
-;	dc.b    "C1:X:infinite lives:1;"    
-;	dc.b    "C1:X:reveal sol tower:2;"    
-;	dc.b    "C1:X:reveal bonus flag:3;"    
-;	dc.b    "C2:L:skill level:normal,easy,hard,hardest;"
-;	dc.b    "C3:X:flag awards bonus life:0;"    
-;	dc.b    "C3:X:no in-game music:1;"    
-;	dc.b    "C3:X:play Super Xevious:2;"
-;	dc.b    "C4:L:lives:3,1,2,5;"
-;	dc.b	"C5:L:start area:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16;"
+	dc.b	"C1:X:cheat keys:0;"
+	dc.b	"C2:X:25 Hz rendering:0;"
+	dc.b	"C2:X:50 Hz game logic (slower):1;"
+	dc.b	"C3:L:players:2,3;"
 	dc.b	0
 
 	IFD BARFLY
@@ -50,7 +60,7 @@ _config
 	ENDC
 
 DECL_VERSION:MACRO
-	dc.b	"1.1"
+	dc.b	"0.1"
 	IFD BARFLY
 		dc.b	" "
 		INCBIN	"T:date"
@@ -61,129 +71,79 @@ DECL_VERSION:MACRO
 	ENDC
 	ENDM
 _data   dc.b    "data",0
-_name	dc.b	'Marble Madness 2',0
-_copy	dc.b	'1991 Atari Games',0
-_info
-    dc.b	"Amiga port by JOTD",0
+_name	dc.b	'Marble Madness II'
+	IFD	CHIP_ONLY
+	dc.b	" (chip only)"
+	ENDC
 	dc.b	0
-_kickname   dc.b    0
-;--- version id
-
-    dc.b	0
-    even
+_copy	dc.b	'2026 JOTD',0
+_info
+	dc.b	"Original 1991 Atari Games (prototype)",10
+	dc.b	"Version "
+	DECL_VERSION
+	dc.b	0
+	dc.b	0
+	even
 
 start:
 	LEA	_resload(PC),A1
 	MOVE.L	A0,(A1)
 	move.l	a0,a2
 
+	move.l	#WCPUF_Base_WT|WCPUF_Exp_CB|WCPUF_Slave_CB|WCPUF_IC|WCPUF_DC|WCPUF_BC|WCPUF_SS|WCPUF_SB,d0
+	move.l	#WCPUF_All,d1
+	jsr	(resload_SetCPU,a2)
+
+	IFD	CHIP_ONLY
+	move.l	#EXE_LOAD_ADDRESS,d0
+	ELSE
 	move.l	_expmem(pc),d0
-	lea		_gameram(pc),a0
+	ENDC
+	lea	progstart(pc),a0
 	move.l	d0,(a0)
-	add.l	#$4000,d0
-	lea		_gameram_2(pc),a0
-	add.l	#$8000,d0
-	move.l	d0,(a0)
-	
-	;enable cache
-	;move.l	#WCPUF_All,d1
-	;jsr	(resload_SetCPU,a2)
 
-	lea		exe(pc),a0
-	move.l	_progbase(pc),a1
-	add.w	#$100,a1		; skip vectors
-	move.l	#$7FF00,d0
-	move.l	#$100,d1
-	jsr		(resload_LoadFileOffset,a2)
-	
-	; relocate RAM
-	lea		ram_relocs(pc),a0
-	move.l	_progbase(pc),a1
-.reloc:
-	move.l	(a0)+,d0
-	bmi.b	.out
-	move.l	(a1,d0.l),d1
-	sub.l	#$7f8000,d1
-	add.l	_gameram(pc),d1
-	move.l	d1,(a1,d0.l)
-	bra.b	.reloc
-.out
-	lea		pl_main(pc),a0
-	jsr		(resload_Patch,a2)
-	
-	; install VBL
-	move.l	_progbase(pc),a1
-	add.l	#$077f4,a1
-	move.l	a1,$6C.W
-	
-	move.w	#$C020,_custom+intena
-	move.w	#$2700,SR
+	; stack: the game uses its own (after its work RAM), this one is
+	; used until the game starts
+	move.l	d0,a7
+	add.l	#$1000,a7
 
-	move.l	_expmem(pc),a7
-	add.l	#EXPMEMSIZE,a7
-	
-	move.l	_progbase(pc),a1
-	add.w	#$9cc,a1
-	blitz
-	jmp		(a1)
-	
-	
+	; program right after this temporary stack
+	move.l	progstart(pc),a1
+	add.l	#$1000,a1
+	lea	progstart(pc),a0
+	move.l	a1,(a0)
+	lea	exe(pc),a0
+	jsr	(resload_LoadFileDecrunch,a2)
+	move.l	progstart(pc),a0
+	bsr	_Relocate
 
-install_palette:
-	rts
-	
-
-set_palette_part:
+	move.l	_resload(pc),a0
+	move.l	#'WHDL',d0
+	move.b	_keyexit(pc),d1
+	move.l	progstart(pc),-(a7)
+	lea	_custom,a1
+	move.w	#$1200,bplcon0(a1)
+	move.w	#$0024,bplcon2(a1)
 	rts
 
+_Relocate
+	movem.l	d0-d1/a0-a2,-(sp)
+	clr.l	-(a7)			;TAG_DONE
+	move.l	#START_CHIP,-(a7)	;chip area
+	pea	WHDLTAG_CHIPPTR
+	pea	8			;8 byte alignment
+	pea	WHDLTAG_ALIGN
+	move.l	a7,a1			;tags
+	move.l	_resload(pc),a2
+	jsr	resload_Relocate(a2)
+	add.w	#5*4,a7
+	movem.l	(sp)+,d0-d1/a0-a2
+	rts
 
-read_port_600021_d2:
-	moveq	#0,d2
-	rts
-	
-and_port_600021_d1:
-	moveq	#0,d1
-	rts
-read_port_600020_d1:
-	moveq	#0,d1
-	rts
-read_port_600021_d1:
-	moveq	#0,d1
-	rts
-
-vblank_end:
-	MOVEM.L	(A7)+,D0/A0-A1		;0783c: 4cdf0301
-	move.w	#$20,_custom+intreq
-	RTE				;07840: 4e73
-
-get_second_ram_block:
-	move.l	_gameram_2(pc),a0
-	rts
-	
-clear_video_ram:
-	rts
-	
-ram_relocs:
-	include	"ram_relocs.s"
-	dc.l	-1
-pl_main:
-	include	"patchlist.s"
-	
-;  success,error = resload_LoadFileOffset(size, offset, name, address)
-;          D0     D1                        D0     D1     A0      A1
-;         BOOL   ULONG                          ULONG  ULONG  CPTR    APTR	
-
-    rts
-
-_gameram:
-	dc.l	0
-_gameram_2:
-	dc.l	0
-	
 _resload:
 	dc.l	0
-_progbase:
-    dc.l    0
-exe:
-	dc.b	"prog",0
-	
+progstart
+	dc.l	0
+exe
+	dc.b	"marble_madness_2",0
+	even

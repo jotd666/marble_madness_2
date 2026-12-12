@@ -1,3 +1,22 @@
-- finish patching ROM
-- 0x4000 tiles in MAME, only 0x1000 tiles here!
-- sprite format not properly ripped, plus 0x4000 sprites too (and cluts???...)
+HIGH PRIORITY:
+- test on WinUAE/real A1200 (only validated on test benches): copper list (PAL wait, ring wrap
+  split blocks), fmode=3 + DDFSTOP 0xA0 for 320 pixels, interrupts under WHDLoad
+- log the graphics of the whole game in MAME (tools/mame/log_usage.lua), recompute the palette
+  clusters with the palette dumps of all levels, check chip memory (per-level loading of
+  tiles/bobs like Bad Dudes if needed)
+- priority: MO colors 0-7 are hidden by playfield pixels with bit 7 set (marble behind walls).
+  Idea: 1-bit priority plane per ring line (built with the tiles, 8 bytes per tile), extra
+  blit to compute mask AND NOT priority for low priority objects overlapping priority pixels
+- sound: map JSA commands to samples/modules (osd_sound_command)
+
+MEDIUM PRIORITY:
+- SLIP bands: objects only visible in some bands should be clipped (text boxes)
+- full screen tile redraws (transitions) are slow: spread over several frames?
+- static objects (title logo...) are erased/redrawn each frame
+- high scores: save the EEPROM shadow (io region +0x1000) to disk
+- 2/3 players: dip switch (0x80 of 0x600012), P3 inputs not mapped
+
+LOW PRIORITY:
+- ROM in fast memory (OPT_ROM_IN_FASTMEM, loader part not written): finish the ROM relocs
+  per site (reloc_report.txt, harness -reloc -shadowrom, iterate_relocs.sh)
+- 128 colors option (convert_graphics.py 7 + palette_clusters.py 128)

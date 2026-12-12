@@ -1,0 +1,84 @@
+* test harness OSD layer (Musashi). Host calls: write call number to HOSTCALL
+	.include	"marble_madness_2.inc"
+
+HOSTCALL = 0xFFFFFF00
+HC_BREAK = 1
+HC_FATAL = 2
+HC_SOUND = 3
+HC_FRAME_START = 4
+HC_FRAME_END = 5
+HC_GET_JSA = 6
+HC_LOG = 7
+
+	.global	osd_break
+	.global	osd_fatal_error
+	.global	osd_flush_caches
+	.global	osd_install_trap
+	.global	osd_sound_command
+	.global	harness_start
+	.global	harness_config
+
+	.text
+harness_start:
+	* config block filled by the C side: rom_base, 6 region bases
+	lea		harness_config,a0
+	move.l	(a0)+,rom_base
+	lea		ram_region_bases,a1
+	moveq	#NB_RAM_REGIONS-1,d0
+0:
+	move.l	(a0)+,(a1)+
+	dbf		d0,0b
+	* level 3 autovector: frame interrupt
+	lea		level3_interrupt(pc),a0
+	move.l	a0,0x6C.W
+	lea		temp_stack_top,a7
+	jmp		mm2_reset
+
+level3_interrupt:
+	movem.l	d0-d7/a0-a6,-(a7)
+	move.w	#HC_FRAME_START,HOSTCALL
+	move.w	#HC_GET_JSA,HOSTCALL		| > D0: response byte or -1
+	tst.w	d0
+	jmi		0f
+	jbsr	mm2_jsa_irq
+0:
+	jbsr	mm2_frame_irq
+	move.w	#HC_FRAME_END,HOSTCALL
+	movem.l	(a7)+,d0-d7/a0-a6
+	rte
+
+osd_break:
+	move.w	#HC_BREAK,HOSTCALL
+	rts
+osd_fatal_error:
+	move.w	#HC_FATAL,HOSTCALL
+	rts
+osd_flush_caches:
+	rts
+* < D0: trap number, A0: handler
+osd_install_trap:
+	move.l	d0,-(a7)
+	add.w	#0x20,d0
+	add.w	d0,d0
+	add.w	d0,d0
+	move.l	d0,-(a7)
+	move.l	(a7)+,d0
+	move.l	a1,-(a7)
+	move.l	d0,a1
+	move.l	a0,(a1)
+	move.l	(a7)+,a1
+	move.l	(a7)+,d0
+	rts
+* < D0: command
+osd_sound_command:
+	move.w	#HC_SOUND,HOSTCALL
+	rts
+
+	.data
+	.align	4
+harness_config:
+	.skip	4*(1+NB_RAM_REGIONS)
+	.bss
+	.align	4
+	.skip	0x1000
+temp_stack_top:

@@ -1,0 +1,906 @@
+*
+*	Amiga-specific portions of Marble Madness II (AGA version)
+*
+* (c) JOTD 2026 (structure & renderer derived from Commando and Bad Dudes)
+*
+* the original 68000 program ROM runs as is (relocation + patches done by
+* marble_madness_2.68k). This layer provides:
+* - memory: the ROM is loaded at address 0 (no ROM relocation needed: see
+*   OPT_ROM_IN_FASTMEM), arcade hardware/RAM regions are shadow memory
+* - interrupts: the game frame interrupt (arcade level 4) is called from
+*   the copper interrupt (level 1), 6 times every 5 PAL frames (60Hz logic)
+* - inputs: written in the shadow I/O memory (active low like the arcade),
+*   coins are JSA III responses (the sound board reads the coin slots)
+* - video: the VAD playfield (64x64 8x8 tiles, vertical scroll in a 512
+*   line ring) and the motion objects (bobs) are rendered by reading the
+*   shadow video memory each frame (see mm2_renderer.68k)
+* - sound: stubs (osd_sound_command)
+*
+
+	.include "hardware/custom.i"
+	.include "marble_madness_2.inc"
+	.include "utility_macros.inc"
+	.include "ReadJoypad.i"
+	.include "whdload_funcs.i"
+	.include "gfx_sizes.inc"
+
+* Amiga sections (bebbo's toolchain: .datachip/.bsschip => chip hunks)
+* ELF_TEST: ELF build for the test bench (tools/harness/amigasim)
+	.ifdef	ELF_TEST
+	.macro	BSS_PUBLIC_SECTION
+	.section	.bsspublic,"aw",@nobits
+	.endm
+	.macro	BSS_CHIP_SECTION
+	.section	.bsschip,"aw",@nobits
+	.endm
+	.macro	DATA_CHIP_SECTION
+	.section	.datachip,"aw"
+	.endm
+	.else
+	.macro	BSS_PUBLIC_SECTION
+	.section	.bsspublic
+	.endm
+	.macro	BSS_CHIP_SECTION
+	.section	.bsschip
+	.endm
+	.macro	DATA_CHIP_SECTION
+	.section	.datachip
+	.endm
+	.endif
+
+_custom = 0xDFF000
+AttnFlags = 0x128
+AFB_68010 = 0
+AFB_68020 = 1
+
+* number of bitplanes: set by the graphics conversion (6: 64 colors,
+* 7: 128 colors, see convert_graphics.py)
+NB_PLAYFIELD_PLANES = GFX_NB_PLANES
+NB_COLORS = 1<<NB_PLAYFIELD_PLANES
+
+* 0: ROM loaded at address 0 (default, no ROM relocation, works with
+*    chip memory only). 1: ROM in fast memory, relocated (needs complete
+*    ROM relocation tables: still being validated with the test harness)
+OPT_ROM_IN_FASTMEM = 0
+
+	.ifdef	RELEASE
+OPT_ENABLE_LOGGING = 0          | DO NOT CHANGE
+	.else
+OPT_ENABLE_LOGGING = 1
+	.endif
+
+BORDERBLANK = 1
+COPPER_NOP = 0x1FE
+
+* arcade screen is 336x240, the Amiga shows 320x240 (8 pixels cropped
+* on each side)
+ARCADE_X_CROP = 8
+SCREEN_LINES = 240
+* first displayed raster line (PAL, centered in 256 lines)
+Y_START = 0x2C+8
+
+BIT_COIN1 = 0
+BIT_COIN2 = 1
+
+	.macro	COLOR0_FLASH	v
+	move.w	#(BORDERBLANK<<5),_custom+bplcon3
+	move.w	#\v,_custom+color
+	.endm
+
+* exports
+	.global		_user
+	.global		_resload
+	.global		osd_break
+	.global		osd_fatal_error
+	.global		osd_flush_caches
+	.global		osd_install_trap
+	.global		osd_sound_command
+	.global		osd_enable_interrupts
+	.global		osd_disable_interrupts
+
+	.text
+
+*****************************************************************
+* entry: called by the slave (WHDLoad only, the ROM is at address 0)
+* < D0: "WHDL", A0: resload, D1: quit key
+*****************************************************************
+_user:
+	cmp.l   #0x5748444C,D0	| WHDL
+	jeq		0f
+	moveq	#20,d0				| needs WHDLoad
+	rts
+0:
+	move.b	d1,_keyexit
+	move.l	a0,_resload
+	move.l	a0,a2
+	lea		_tag,a0
+	jsr		(resload_Control,a2)
+
+	* dummy copperlist with no bitplanes enabled
+	lea		_custom,a5
+	move.w	#0x7FFF,(intena,a5)
+	move.w	#0x7FFF,(intreq,a5)
+	move.w	#0x7FFF,(dmacon,a5)
+	lea		debug_copperlist,a0
+	move.l	a0,(cop1lc,a5)
+
+	jbsr	apply_settings
+	jbsr	_detect_controller_types
+	jra		demo_game
+
+apply_settings:
+	move.l	cheat_flags,d0
+	btst	#0,d0
+	sne		cheat_keys_flag
+	move.l	misc_options,d0
+	btst	#0,d0
+	sne		frameskip			| 25Hz rendering
+	btst	#1,d0
+	jeq		0f
+	* 50Hz game logic: no extra mid-screen game interrupt
+	move.w	#COPPER_NOP,pal_intreq_block_game
+0:
+	* dip switches (0x600012, active low): 2 players
+	move.w	#0xFF7F,dip_switches
+	move.l	nb_players_option,d0
+	cmp.b	#1,d0
+	jne		0f
+	move.w	#0xFFFF,dip_switches		| 3 players (arcade default)
+0:
+	rts
+
+*****************************************************************
+* boot
+*****************************************************************
+demo_game:
+	move.w	#0x2700,sr
+	jbsr	get_system_vbr
+
+	* memory regions of the arcade hardware: shadow memory
+	jbsr	init_ram_regions
+
+	* load the program ROM at address 0, from the 4 original ROM files
+	* (vectors of the current VBR are preserved if VBR=0)
+	jbsr	load_program_rom
+
+	* graphics (converted by assets/amiga/convert_graphics.py)
+	jbsr	load_graphics
+
+	jbsr	platform_init
+
+	jmp		mm2_reset				| relocates, patches, jumps to the game
+
+* under WHDLoad, the vectors are in the zero page: WHDLoad's own VBR
+* (write protected) forwards the interrupts to them. The 0x100 first bytes
+* of the ROM are its vector table only (code starts at 0x100), unused by
+* the game: our vectors can go there
+get_system_vbr:
+	clr.l	system_vbr
+	rts
+
+init_ram_regions:
+	lea		ram_region_bases,a1
+	lea		io_region,a0
+	move.l	a0,(a1)+
+	lea		watchdog_region,a0
+	move.l	a0,(a1)+
+	lea		palette_region,a0
+	move.l	a0,(a1)+
+	lea		vadctl_region,a0
+	move.l	a0,(a1)+
+	lea		vram_region,a0
+	move.l	a0,(a1)+
+	lea		ram_region,a0
+	move.l	a0,(a1)+
+	* shortcuts for the renderer
+	move.l	ram_region_bases+REGION_VRAM*4,vram_base
+	move.l	ram_region_bases+REGION_IO*4,io_base
+	move.l	ram_region_bases+REGION_PALETTE*4,palette_base
+	move.l	ram_region_bases+REGION_VADCTL*4,vadctl_base
+	rts
+
+* the 4 program ROMs: H at even addresses, L at odd addresses
+load_program_rom:
+	* preserve the 256 first bytes (WHDLoad zero page vectors)
+	sub.l	a0,a0
+	lea		saved_vectors,a1
+	moveq	#0x100/4-1,d0
+1:
+	move.l	(a0)+,(a1)+
+	dbf		d0,1b
+0:
+	lea		rom_files,a3
+	moveq	#0,d6				| bank offset
+2:
+	* high byte ROM
+	move.l	(a3)+,a0
+	lea		restore_buffer,a1	| temporary load buffer (chip, unused yet)
+	move.l	#0x20000,d0
+	jbsr	load_file
+	move.l	d6,a1
+	lea		restore_buffer,a0
+	move.l	#0x20000-1,d0
+3:
+	move.b	(a0)+,(a1)
+	addq.w	#2,a1
+	subq.l	#1,d0
+	jpl		3b
+	* low byte ROM
+	move.l	(a3)+,a0
+	lea		restore_buffer,a1	| temporary load buffer (chip, unused yet)
+	move.l	#0x20000,d0
+	jbsr	load_file
+	move.l	d6,a1
+	addq.w	#1,a1
+	lea		restore_buffer,a0
+	move.l	#0x20000-1,d0
+3:
+	move.b	(a0)+,(a1)
+	addq.w	#2,a1
+	subq.l	#1,d0
+	jpl		3b
+	add.l	#0x40000,d6
+	cmp.l	#0x80000,d6
+	jne		2b
+
+	* restore vectors
+	sub.l	a0,a0
+	lea		saved_vectors,a1
+	moveq	#0x100/4-1,d0
+1:
+	move.l	(a1)+,(a0)+
+	dbf		d0,1b
+0:
+	clr.l	rom_base
+	rts
+
+load_graphics:
+	* playfield tiles (CPU drawn: any memory)
+	lea		pf_tiles_file,a0
+	lea		pf_tiles_buffer,a1
+	move.l	#PF_TILES_BUFFER_SIZE,d0
+	jbsr	load_file
+	lea		pf_tiles_buffer,a0
+	move.l	a0,pf_tile_numbers
+	lea		(0x4000*2,a0),a0
+	move.l	a0,pf_tile_data
+
+	* motion objects (blitter drawn: chip memory)
+	lea		mo_bobs_file,a0
+	lea		mo_bobs_buffer,a1
+	move.l	#MO_BOBS_BUFFER_SIZE,d0
+	jbsr	load_file
+	jbsr	relocate_mo_bobs
+
+	lea		palette_reps_file,a0
+	lea		palette_reps,a1
+	move.l	#NB_COLORS,d0
+	jbsr	load_file
+	rts
+
+* turns the offsets of mo_bobs.bin into absolute addresses, and
+* the 16384 "first variant" words into variant addresses (16384 longs)
+relocate_mo_bobs:
+	lea		mo_bobs_buffer,a0
+	move.l	(a0),d0				| size of header + index + variants
+	lea		(a0,d0.l),a3		| bob data
+	move.l	(4,a0),d3			| nb variants
+	move.w	(8,a0),d4			| variant size
+	.ifndef	RELEASE
+	cmp.w	#NB_PLAYFIELD_PLANES,(10,a0)
+	jeq		0f
+	BREAKPOINT	"mo_bobs.bin: wrong number of planes"
+0:
+	cmp.w	#VARIANT_SIZEOF,d4
+	jeq		0f
+	BREAKPOINT	"mo_bobs.bin: wrong variant size"
+0:
+	.endif
+	lea		(12,a0),a1			| first variant index (words)
+	lea		(12+0x4000*2,a0),a2	| variants
+	move.l	a2,mo_variants
+	* index: variant number+1 => address (long table)
+	lea		mo_bob_index,a4
+	move.w	#0x3FFF,d0
+0:
+	moveq	#0,d1
+	move.w	(a1)+,d1
+	jeq		1f
+	subq.w	#1,d1
+	mulu	d4,d1
+	add.l	a2,d1
+1:
+	move.l	d1,(a4)+
+	dbf		d0,0b
+	* variants: next & plane/mask pointers
+	move.l	a2,a1
+	subq.l	#1,d3
+	jmi		9f
+2:
+	move.l	(VAR_NEXT,a1),d1
+	jeq		3f
+	subq.l	#1,d1
+	mulu	d4,d1
+	add.l	a2,d1
+3:
+	move.l	d1,(VAR_NEXT_PTR,a1)
+	lea		(VAR_BOB+BOB_PLANES,a1),a4
+	moveq	#NB_PLAYFIELD_PLANES,d0		| planes + mask
+4:
+	move.l	(a4),d1
+	jeq		5f
+	subq.l	#1,d1
+	add.l	a3,d1
+5:
+	move.l	d1,(a4)+
+	dbf		d0,4b
+	add.w	d4,a1
+	subq.l	#1,d3
+	jpl		2b
+9:
+	rts
+
+*****************************************************************
+* hardware init
+*****************************************************************
+platform_init:
+	lea		_custom,a5
+	move.w	#0x7FFF,(dmacon,a5)
+	move.w	#0x7FFF,(intena,a5)
+	move.w	#0x7FFF,(intreq,a5)
+	move.l	#-1,(bltafwm,a5)
+
+	cmp.l	#NTSC_MONITOR_ID,monitor
+	jne		0f
+	st.b	ntsc_flag
+	* 60Hz display: no extra mid-screen game interrupt
+	move.w	#COPPER_NOP,pal_intreq_block_game
+0:
+	.if		NB_PLAYFIELD_PLANES==8
+    move.w #0x0210+BORDERBLANK,(bplcon0,a5)
+	.else
+    move.w #0x200+BORDERBLANK+((NB_PLAYFIELD_PLANES&7)<<12)+((NB_PLAYFIELD_PLANES>>3)<<4),(bplcon0,a5)
+	.endif
+    move.w #0x0024,(bplcon2,a5)
+    move.w #0x0C00+(BORDERBLANK<<5),(bplcon3,a5)
+	move.w	#0x0011,(bplcon4,a5)
+	clr.w	(bplcon1,a5)
+	* 320x240
+    move.w #0x81+(Y_START<<8),(diwstrt,a5)
+    move.w #0xC1+(((Y_START+SCREEN_LINES)&0xFF)<<8),(diwstop,a5)
+    move.w #0x0038,(ddfstrt,a5)
+    move.w #0x00A0,(ddfstop,a5)		| 320 pixels with fmode=3
+	move.w	#3,(fmode,a5)			| 64-bit bitplane fetch
+	* interleaved: modulo skips the other planes' lines
+	move.w	#ROW_STRIDE-PLANE_BYTES,d0
+    move.w d0,(bpl1mod,a5)
+    move.w d0,(bpl2mod,a5)
+
+	jbsr	init_renderer
+
+	lea		game_copperlist,a0
+	move.l	a0,(cop1lc,a5)
+	move.w	#100,d0
+	jbsr	beamdelay
+
+	* install interrupts
+	move.l	system_vbr,a1
+	pea		level1_interrupt(pc)
+	move.l	(a7)+,(0x64,a1)
+	pea		level2_interrupt(pc)
+	move.l	(a7)+,(0x68,a1)
+	pea		level3_interrupt(pc)
+	move.l	(a7)+,(0x6C,a1)
+	pea		_nmi(pc)
+	move.l	(a7)+,(0x7C,a1)
+
+	* copper, bitplanes, blitter (no sprites)
+    move.w #0x83C0,(dmacon,a5)
+	* keyboard (CIA-A), blitter, vblank, soft (copper)
+	move.w	#0xC06C,(intena,a5)
+	move.b	#0x88,0xBFED01			| CIA-A ICR: SP (keyboard)
+	rts
+
+*****************************************************************
+* OSD interface for marble_madness_2.68k
+*****************************************************************
+
+* < D0: trap number, A0: handler. Preserves all registers
+osd_install_trap:
+	movem.l	d0/a1,-(a7)
+	add.w	#0x20,d0
+	add.w	d0,d0
+	add.w	d0,d0
+	move.l	system_vbr,a1
+	move.l	a0,(a1,d0.w)
+	movem.l	(a7)+,d0/a1
+	rts
+
+osd_flush_caches:
+	movem.l	d0-d1/a0-a2,-(a7)
+	move.l	_resload,a2
+	jsr		(resload_FlushCache,a2)
+	movem.l	(a7)+,d0-d1/a0-a2
+	rts
+
+osd_enable_interrupts:
+	move.w	#0xC06C,_custom+intena
+	rts
+osd_disable_interrupts:
+	move.w	#0x006C,_custom+intena
+	rts
+
+* < D0: error code (string address)
+osd_fatal_error:
+	.ifndef	RELEASE
+	BREAKPOINT	"game fatal error, D0 points on the message"
+	.endif
+	rts
+
+* JSA III sound command
+* < D0.W: command. Preserves all registers
+* command 3: coin status request, response 1 byte (2 bits per slot)
+osd_sound_command:
+	cmp.w	#JSA_CMD_COIN_STATUS,d0
+	jne		0f
+	st.b	jsa_coin_response_pending
+	rts
+0:
+	* TODO: sound effects/tunes (commands 0x07, 0x0B, 0x0C, 0x0E,
+	* 0x1C, 0x26, 0x8F... seen in attract mode)
+	.ifne	OPT_ENABLE_LOGGING
+	move.w	d0,last_sound_command
+	.endif
+	rts
+
+*****************************************************************
+* interrupts
+*****************************************************************
+
+* level 3: blitter (bob chain) and vertical blank (inputs, timers)
+level3_interrupt:
+	movem.l	d0-d1/a0-a1/a5,-(a7)
+	lea		_custom,a5
+	move.w	(intreqr,a5),d0
+	btst	#6,d0
+	jeq		10f
+	* blit finished: issue the next one
+	move.w	#0x40,(intreq,a5)
+	move.w	#0x40,(intreq,a5)		| twice (040/pistorm bug)
+	tst.b	c_busy
+	jeq		9f						| stray request: ignore
+	jbsr	next_blit
+	tst.w	d0
+	jne		9f
+	sf.b	c_busy					| nothing left for now (starved or finished)
+9:
+	movem.l	(a7)+,d0-d1/a0-a1/a5
+	rte
+10:
+	btst	#5,d0
+	movem.l	(a7)+,d0-d1/a0-a1/a5	| movem to registers leaves the flags alone
+	jne		level3_vbl
+	rte
+
+level3_vbl:
+	movem.l d0-d7/a0-a6,-(a7)
+	lea		_custom,a5
+	tst.b	detect_controllers
+	jeq		0f
+	clr.b	detect_controllers
+	jbsr	 _detect_controller_types_nowait
+0:
+	move.l	joypad_1_state,d1
+	moveq	#1,d0
+	jbsr	_read_joystick
+	move.l	d0,joypad_1_state
+	move.l	d1,d2
+	* pause with play button
+	btst	#JPB_BTN_PLAY,d0
+	jeq		0f
+	btst	#JPB_BTN_PLAY,d2
+	jne		0f
+	not.b	pause_flag
+0:
+	move.l	joypad_2_state,d1
+	moveq	#0,d0
+	jbsr	_read_joystick
+	move.l	d0,joypad_2_state
+
+	jbsr	update_inputs
+
+	* ack vbl twice (040/pistorm bug)
+	move.w	#0x20,(intreq,a5)
+	move.w	#0x20,(intreq,a5)
+    movem.l (a7)+,d0-d7/a0-a6
+    rte
+
+* level 1: software interrupt triggered by the copper
+* - bottom of the screen: game frame interrupt + rendering
+* - middle of the screen, 1 out of 5: extra game interrupt (60Hz game on 50Hz display)
+level1_interrupt:
+	movem.l d0-d7/a0-a6,-(a7)
+	lea		_custom,a5
+	move.w	(intreqr,a5),d0
+	.rept	2
+	move.w	#0x14,(intreq,a5)	| ack copper & soft (twice: 040/pistorm bug)
+	.endr
+	tst.b	pause_flag
+	jne		99f
+	btst	#4,d0
+	jeq		2f
+	* mid-screen
+	move.b	mid_screen_interrupt_count,d0
+	addq.b	#1,d0
+	cmp.b	#5,d0
+	jne		1f
+	jbsr	game_frame_interrupt
+	clr.b	d0
+1:
+	move.b	d0,mid_screen_interrupt_count
+	jra		99f
+2:
+	* vertical blank (bottom of screen)
+	jbsr	game_frame_interrupt
+	addq.w	#1,r_vbl_count
+	addq.w	#1,r_vbls_since_build
+	jbsr	render_vbl
+99:
+    movem.l (a7)+,d0-d7/a0-a6
+    rte
+
+* calls the arcade frame interrupt (level 4 on the arcade), after
+* delivering the pending JSA response (level 6 on the arcade)
+game_frame_interrupt:
+	tst.b	jsa_coin_response_pending
+	jeq		0f
+	* only if the game waits for it (pointer at JSA_STATE+6 set)
+	move.l	ram_region_bases+REGION_RAM*4,a0
+	tst.l	(JSA_STATE_OFFSET+6,a0)
+	jeq		0f
+	sf.b	jsa_coin_response_pending
+	moveq	#0,d0
+	move.b	coin_state,d0
+	jbsr	mm2_jsa_irq
+0:
+	jbsr	mm2_frame_irq
+	rts
+
+* just in case some hardware calls nmi
+_nmi:
+	move.w	#0x7FFF,_custom+intreq
+	move.w	#0x7FFF,_custom+intreq
+	rte
+
+level2_interrupt:
+	jbsr	handle_keyboard
+	move.w	#8,_custom+intreq
+	move.w	#8,_custom+intreq
+	rte
+
+*****************************************************************
+* inputs => shadow I/O memory (active low)
+* 0x600000: P1 button (bit 8, also start), P3 button (bit 0)
+* 0x600002: P2 button (bit 8)
+* 0x600020: P2 R/L/D/U (bits 0-3), P1 R/L/D/U (bits 4-7)
+* coins: JSA III coin status response (2 bits per slot: 01 = inserted)
+*****************************************************************
+
+* < A5: custom
+update_inputs:
+	move.l	io_base,a6
+	lea		keyboard_table,a0
+	move.l	joypad_1_state,d1
+	move.l	joypad_2_state,d2
+
+	* buttons
+	move.w	#0xFFFF,d0
+	btst	#JPB_BTN_RED,d1
+	jne		0f
+	tst.b	(0x63,a0)		| ctrl
+	jne		0f
+	tst.b	(0x01,a0)		| "1": start = button 1
+	jeq		1f
+0:
+	bclr	#8,d0
+1:
+	move.w	d0,(IO_PORT_600000,a6)
+	move.w	#0xFFFF,d0
+	btst	#JPB_BTN_RED,d2
+	jne		0f
+	tst.b	(0x02,a0)		| "2"
+	jeq		1f
+0:
+	bclr	#8,d0
+1:
+	move.w	d0,(IO_PORT_600002,a6)
+
+	* joysticks (keyboard arrows = player 1)
+	move.w	#0xFFFF,d0
+	btst	#JPB_BTN_RIGHT,d1
+	jne		0f
+	tst.b	(0x4E,a0)
+	jeq		1f
+0:
+	bclr	#4,d0
+1:
+	btst	#JPB_BTN_LEFT,d1
+	jne		0f
+	tst.b	(0x4F,a0)
+	jeq		1f
+0:
+	bclr	#5,d0
+1:
+	btst	#JPB_BTN_DOWN,d1
+	jne		0f
+	tst.b	(0x4D,a0)
+	jeq		1f
+0:
+	bclr	#6,d0
+1:
+	btst	#JPB_BTN_UP,d1
+	jne		0f
+	tst.b	(0x4C,a0)
+	jeq		1f
+0:
+	bclr	#7,d0
+1:
+	btst	#JPB_BTN_RIGHT,d2
+	jeq		0f
+	bclr	#0,d0
+0:
+	btst	#JPB_BTN_LEFT,d2
+	jeq		0f
+	bclr	#1,d0
+0:
+	btst	#JPB_BTN_DOWN,d2
+	jeq		0f
+	bclr	#2,d0
+0:
+	btst	#JPB_BTN_UP,d2
+	jeq		0f
+	bclr	#3,d0
+0:
+	move.w	d0,(IO_PORT_600020,a6)
+	move.w	#0xFFFF,(IO_PORT_600010,a6)		| JSA ready, service off, vblank
+	move.w	dip_switches,(IO_PORT_600012,a6)
+
+	* coins: the JSA reports a coin as inserted for a few frames
+	moveq	#0,d0
+	tst.b	coin1_requested
+	jeq		0f
+	subq.b	#1,coin1_requested
+	or.b	#0x01,d0
+0:
+	tst.b	coin2_requested
+	jeq		0f
+	subq.b	#1,coin2_requested
+	or.b	#0x04,d0
+0:
+	* fire+down on joystick 1 when the game isn't played: coin (no keyboard on CD32...)
+	btst	#JPB_BTN_GRN,d1
+	jeq		0f
+	or.b	#0x01,d0
+0:
+	move.b	d0,coin_state
+	rts
+
+handle_keyboard:
+	movem.l	D0/A0/A5,-(a7)
+	LEA		0x00BFD000,A5
+	MOVEQ	#0x08,D0
+	AND.B	0x1D01(A5),D0
+	jeq		1f
+	MOVE.B	0x1C01(A5),D0
+	NOT.B	D0
+	ROR.B	#1,D0		| raw key code here
+	lea		keyboard_table,a0
+	bclr	#7,d0
+	seq		(a0,d0.w)       | updates keyboard table
+	jne		2f				| we don't care about key release
+	cmp.b	#5,d0			| "5" key like in MAME
+	jne		0f
+	move.b	#10,coin1_requested
+0:
+	cmp.b	#6,d0			| "6" key like in MAME
+	jne		0f
+	move.b	#10,coin2_requested
+0:
+	cmp.b	#0x19,d0		| "P" key
+	jne		0f
+	not.b	pause_flag
+0:
+	cmp.b	_keyexit,d0
+	jne		2f
+	jra		quit_to_os
+2:
+	* handshake
+	BSET	#0x06,0x1E01(A5)
+	moveq	#2,d0
+	jbsr	beamdelay
+	BCLR	#0x06,0x1E01(A5)
+1:
+	movem.l	(a7)+,D0/A0/A5
+	rts
+
+quit_to_os:
+	move.l	_resload,a2
+	pea		TDREASON_OK
+	jmp		(resload_Abort,a2)
+
+*****************************************************************
+* utilities
+*****************************************************************
+
+* < D0: number of lines to wait
+beamdelay:
+0:
+	move.w  d0,-(a7)
+    move.b	0xdff006,d0	| VPOS
+1:
+	cmp.b	0xdff006,d0
+	jeq		1b
+	move.w	(a7)+,d0
+	dbf		d0,0b
+	rts
+
+* < A0: filename
+* < A1: buffer
+* < D0: max size
+* > D0: size
+load_file:
+	movem.l	d1-d3/a0-a2,-(a7)
+	move.l	_resload,a2
+	move.l	d0,d2			| store max size
+	move.l	a0,d3			| store filename
+	movem.l	a0/a1,-(a7)
+	jsr		(resload_GetFileSizeDec,a2)
+	movem.l	(a7)+,a0/a1
+	tst.l	d0
+	jne		0f
+	BREAKPOINT	"file not found (filename in D3)"
+	jra		quit_to_os
+0:
+	cmp.l	d0,d2
+	jcc		0f
+	BREAKPOINT	"file size too big vs buffer. D0=size, D2=max, D3=filename"
+	jra		quit_to_os
+0:
+	move.l	d0,-(a7)
+	jsr		(resload_LoadFileDecrunch,a2)
+	move.l	(a7)+,d0
+	movem.l	(a7)+,d1-d3/a0-a2
+	rts
+
+osd_break:
+	* sends a WinUAE command to enter WinUAE debugger
+	.ifndef	RELEASE
+	move.l	D0,-(a7)
+	pea     0.w
+	pea     0.w
+	pea     1003f-1002f
+	pea     1002f(pc)
+	pea     -1.w
+	pea     82.w
+	jsr     0xf0ff60
+	lea     24(sp),sp
+	move.l	(a7)+,d0
+	.endif
+    rts
+1002: .asciz    "AKS_ENTERDEBUGGER 1"
+1003:
+	.align	2
+
+	.include	"mm2_renderer.68k"
+
+*****************************************************************
+* data
+*****************************************************************
+
+	.data
+	.align	2
+rom_files:
+	.long	rom0h,rom0l,rom1h,rom1l
+rom0h:
+	.asciz	"ROM0H.20C"
+rom0l:
+	.asciz	"ROM0L.18C"
+rom1h:
+	.asciz	"ROM1H.20E"
+rom1l:
+	.asciz	"ROM1L.18E"
+pf_tiles_file:
+	.asciz	"pf_tiles.bin"
+mo_bobs_file:
+	.asciz	"mo_bobs.bin"
+palette_reps_file:
+	.asciz	"palette_reps.bin"
+	.align	2
+_tag:
+	.long	WHDLTAG_MONITOR_GET
+monitor:
+	.long	0
+	.long	WHDLTAG_CUSTOM1_GET
+cheat_flags:
+	.long	0
+	.long	WHDLTAG_CUSTOM2_GET
+misc_options:
+	.long	0
+	.long	WHDLTAG_CUSTOM3_GET
+nb_players_option:
+	.long	0
+	.long	0
+_resload:
+	.long	0
+system_vbr:
+	.long	0
+io_base:
+	.long	0
+vram_base:
+	.long	0
+palette_base:
+	.long	0
+vadctl_base:
+	.long	0
+joypad_1_state:
+	.long	0
+joypad_2_state:
+	.long	0
+	.ifne	OPT_ENABLE_LOGGING
+last_sound_command:
+	.word	0
+	.endif
+_keyexit:
+	.byte	0x59	| F10 by default unless whdload overwrites it
+ntsc_flag:
+	.byte	0
+frameskip:
+	.byte	0
+cheat_keys_flag:
+	.byte	0
+pause_flag:
+	.byte	0
+mid_screen_interrupt_count:
+	.byte	0
+detect_controllers:
+	.byte	0
+coin1_requested:
+	.byte	0
+coin2_requested:
+	.byte	0
+coin_state:
+	.byte	0
+jsa_coin_response_pending:
+	.byte	0
+	.align	2
+
+*****************************************************************
+* public memory (fast memory if available)
+*****************************************************************
+	BSS_PUBLIC_SECTION
+	.align	4
+saved_vectors:
+	.skip	0x100
+keyboard_table:
+	.skip	0x100
+* arcade hardware/RAM regions
+io_region:
+	.skip	REGION_IO_SIZE
+watchdog_region:
+	.skip	16
+palette_region:
+	.skip	REGION_PALETTE_SIZE
+vadctl_region:
+	.skip	REGION_VADCTL_SIZE
+vram_region:
+	.skip	REGION_VRAM_SIZE
+* work RAM followed by the stack (must be contiguous)
+ram_region:
+	.skip	REGION_RAM_SIZE+STACK_SIZE
+pf_tiles_buffer:
+	.skip	PF_TILES_BUFFER_SIZE
+palette_reps:
+	.skip	NB_COLORS
+	.align	4
+mo_bob_index:
+	.skip	0x4000*4
