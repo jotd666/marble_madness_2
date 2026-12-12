@@ -6,6 +6,7 @@ import numpy as np
 
 ROMDIR = os.environ.get("MM2_ROMDIR", os.path.join(os.path.dirname(__file__), os.pardir, "mame"))
 
+
 def _rd(name):
     for n in (name, name.upper(), name.lower()):
         p = os.path.join(ROMDIR, n)

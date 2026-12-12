@@ -361,7 +361,7 @@ platform_init:
 	.else
     move.w #0x200+BORDERBLANK+((NB_PLAYFIELD_PLANES&7)<<12)+((NB_PLAYFIELD_PLANES>>3)<<4),(bplcon0,a5)
 	.endif
-    move.w #0x0024,(bplcon2,a5)
+    move.w #0x0224,(bplcon2,a5)     | bit 9 = KILLEHB
     move.w #0x0C00+(BORDERBLANK<<5),(bplcon3,a5)
 	move.w	#0x0011,(bplcon4,a5)
 	clr.w	(bplcon1,a5)
