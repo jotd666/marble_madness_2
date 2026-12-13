@@ -15,10 +15,15 @@
 * - palette: dynamic, each Amiga color register gets the arcade palette
 *   entry of its representative index (palette_reps.bin, 24-bit colors)
 *
+* - priority: the arcade draws a playfield pixel with bit 7 set in front of
+*   the low priority objects (color 0-7: marble behind walls). Here the low
+*   priority bobs are drawn first, then the priority pixels of the tiles
+*   they cover are copied again from the restore buffer (1 masked blit per
+*   8x8 cell, see record_priority_cells), then the high priority bobs
+*   (color 8-15) are drawn. Only difference with the arcade: a high priority
+*   object is always in front of a low priority one
+*
 * TODO:
-* - priority: low priority objects (color 0-7) should be hidden by playfield
-*   pixels with bit 7 set (marble behind walls). Needs a priority plane +
-*   a mask blit
 * - SLIP bands clipping is ignored: objects are drawn whole
 *****************************************************************
 
@@ -51,8 +56,21 @@ JOB_ABMOD = JOB_CON0+4
 JOB_CDMOD = JOB_CON0+6
 JOB_FWM = JOB_CON0+8	| .l first & last word masks (A)
 JOB_SIZE = JOB_CON0+12
-JOB_SIZEOF = JOB_CON0+14
+JOB_KIND = JOB_CON0+14	| .w 0: bob, 1: priority overlay (1 interleaved blit)
+JOB_SIZEOF = JOB_CON0+16
 MAX_JOBS = 300
+
+* playfield tile record (pf_tiles.bin): 8 lines x planes, priority mask
+TILE_MASK = 8*NB_PLAYFIELD_PLANES
+TILE_SIZEOF = TILE_MASK+8
+
+* priority overlays (one per 8x8 cell under the low priority bobs)
+OV_OFFSET = 0			| .l word offset in the buffers
+OV_MASK = 4				| .l A source (chip): 8 lines x planes words
+OV_SIZEOF = 8
+MAX_OVERLAYS = 128
+MAX_PARTIAL_OVERLAYS = 96	| the others use the full masks
+MAX_DEFERRED = 64		| high priority objects
 
 * erase entry: one per drawn bob (part), per buffer
 ER_OFFSET = 0			| .l offset in buffer (same in restore buffer)
@@ -473,7 +491,7 @@ update_palette:
 * playfield
 *
 * tilemap: 64x64 words (index = col*64+row), code = bits 0-13, bit 15 = hflip
-* (bit 7 of the 8-bit pixels is the priority, ignored)
+* (bit 7 of the 8-bit pixels is the priority: mask after each tile record)
 * arcade column c is drawn at Amiga byte c-1 (8 pixels cropped on the left)
 *****************************************************************
 
@@ -545,7 +563,7 @@ draw_tile:
 	move.w	(a0,d0.w),d2
 	jeq		10f					| tile not converted
 	subq.w	#1,d2
-	mulu	#8*NB_PLAYFIELD_PLANES,d2
+	mulu	#TILE_SIZEOF,d2
 	move.l	pf_tile_data,a0
 	add.l	d2,a0
 	tst.w	d1
@@ -622,6 +640,20 @@ build_bob_jobs:
 	clr.w	nb_missing_bobs
 	clr.w	nb_bobs
 	.endif
+	* priority: overlay cells & high priority objects of this frame
+	move.l	#r_overlays,r_overlay_end
+	move.l	#r_partial_masks,r_partial_end
+	move.l	#r_deferred,r_deferred_end
+	sf.b	r_drawing_deferred
+	addq.w	#1,r_cell_stamp
+	jne		0f
+	lea		r_cell_marks,a0
+	move.w	#NB_COLUMNS*64/2-1,d0
+1:
+	clr.l	(a0)+
+	dbf		d0,1b
+	move.w	#1,r_cell_stamp
+0:
 	addq.w	#1,mo_frame_stamp
 	jne		0f
 	* stamp wrapped: clear the marks
@@ -724,6 +756,20 @@ build_bob_jobs:
 	jbsr	draw_object_list
 	jra		10b
 99:
+	* low priority bobs are in the job list: playfield priority pixels
+	* over them, then the high priority bobs
+	jbsr	emit_priority_overlays
+	st.b	r_drawing_deferred
+	lea		r_deferred,a0
+0:
+	cmp.l	r_deferred_end,a0
+	jcc		1f
+	move.l	(a0)+,a2
+	move.l	a0,-(a7)
+	jbsr	build_one_bob
+	move.l	(a7)+,a0
+	jra		0b
+1:
 	rts
 
 * < D0: first object of the list
@@ -753,6 +799,18 @@ draw_object_list:
 * preserves A2/A4
 build_one_bob:
 	movem.w	(a2),d0-d3			| (sign extended, we mask)
+	btst	#3,d2				| high priority object?
+	jeq		0f
+	tst.b	r_drawing_deferred
+	jne		0f
+	* drawn after the priority overlays
+	move.l	r_deferred_end,a3
+	cmp.l	#r_deferred+MAX_DEFERRED*4,a3
+	jcc		0f					| full: drawn now
+	move.l	a2,(a3)+
+	move.l	a3,r_deferred_end
+	rts
+0:
 	* variant lookup: code & key (w, h, color, flip)
 	move.w	d3,d4
 	lsr.w	#4,d4
@@ -829,6 +887,9 @@ build_one_bob:
 	.ifne	OPT_ENABLE_LOGGING
 	addq.w	#1,nb_bobs
 	.endif
+	tst.b	r_drawing_deferred
+	jne		build_bob_job		| high priority: not hidden by the playfield
+	jbsr	record_priority_cells
 	jra		build_bob_job
 90:
 	.ifne	OPT_ENABLE_LOGGING
@@ -843,6 +904,7 @@ build_bob_job:
 	move.l	c_job_end,a5			| job being written (not visible to the chain yet)
 	cmp.l	#r_jobs+JOB_SIZEOF*(MAX_JOBS-2),a5
 	jcc		99f						| job list full
+	clr.w	(JOB_KIND,a5)
 	move.w	(BOB_HEIGHT,a3),d4		| lines
 	move.w	(BOB_WIDTH,a3),d5
 	subq.w	#2,d5					| source bytes per row
@@ -1031,6 +1093,201 @@ emit_job:
 	rts
 
 *****************************************************************
+* playfield priority
+*
+* the 8x8 cells covered by a low priority bob, whose tile has priority
+* pixels, are recorded once per frame. After all the low priority bobs, a
+* blit per cell copies the priority pixels from the restore buffer (the
+* playfield alone) to the screen: D = A.B + /A.C, A: priority mask
+* (interleaved: one word per plane line), B: restore buffer, C/D: screen
+*****************************************************************
+
+* < D0: amiga x (signed), D1: screen y (signed), A3: bob header
+* preserves all registers
+record_priority_cells:
+	movem.l	d0-d7/a0-a2/a5-a6,-(a7)
+	* visible rectangle
+	move.w	(BOB_WIDTH,a3),d2
+	subq.w	#2,d2
+	lsl.w	#3,d2					| width in pixels
+	add.w	d0,d2
+	subq.w	#1,d2					| last x
+	tst.w	d0
+	jpl		0f
+	moveq	#0,d0
+0:
+	cmp.w	#SCREEN_WIDTH-1,d2
+	jle		0f
+	move.w	#SCREEN_WIDTH-1,d2
+0:
+	cmp.w	d0,d2
+	jlt		99f
+	move.w	(BOB_HEIGHT,a3),d3
+	add.w	d1,d3
+	subq.w	#1,d3					| last y
+	tst.w	d1
+	jpl		0f
+	moveq	#0,d1
+0:
+	cmp.w	#SCREEN_LINES-1,d3
+	jle		0f
+	move.w	#SCREEN_LINES-1,d3
+0:
+	cmp.w	d1,d3
+	jlt		99f
+	* cells: byte columns d0..d2, ring rows d1..d3 (mod 64)
+	lsr.w	#3,d0
+	lsr.w	#3,d2
+	add.w	pf_scroll_y,d1
+	add.w	pf_scroll_y,d3
+	lsr.w	#3,d1
+	lsr.w	#3,d3
+	sub.w	d0,d2					| columns-1
+	sub.w	d1,d3					| rows-1
+	move.w	r_cell_stamp,d7
+	lea		r_cell_marks,a0
+	lea		tile_shadow+FIRST_COLUMN*64*2,a1
+	move.l	pf_tile_numbers,a2
+	move.l	pf_tile_data,a5
+1:
+	move.w	d1,d4					| row
+	move.w	d3,d5
+2:
+	and.w	#63,d4
+	move.w	d0,d6
+	lsl.w	#6,d6
+	add.w	d4,d6
+	add.w	d6,d6					| cell index*2 (col*64+row)
+	cmp.w	(a0,d6.w),d7
+	jeq		5f						| done this frame
+	move.w	d7,(a0,d6.w)
+	move.w	(a1,d6.w),d6			| tile word on screen
+	jbsr	add_priority_overlay
+5:
+	addq.w	#1,d4
+	dbf		d5,2b
+	addq.w	#1,d0
+	dbf		d2,1b
+99:
+	movem.l	(a7)+,d0-d7/a0-a2/a5-a6
+	rts
+
+* < D0.W: byte column, D4.W: ring row, D6.W: tile word, A2: tile numbers,
+*   A5: tile data
+* trashes: D6/A6
+add_priority_overlay:
+	movem.l	d1/d3/a3,-(a7)
+	move.l	r_overlay_end,a6
+	cmp.l	#r_overlays+MAX_OVERLAYS*OV_SIZEOF,a6
+	jcc		99f
+	move.w	d6,d3					| (flip: bit 15)
+	and.w	#0x3FFF,d6
+	add.w	d6,d6
+	moveq	#0,d1
+	move.w	(a2,d6.w),d1
+	jeq		99f						| tile not converted
+	subq.w	#1,d1
+	mulu	#TILE_SIZEOF,d1
+	lea		(TILE_MASK,a5,d1.l),a3	| priority mask (8 bytes)
+	move.l	(a3),d1
+	or.l	(4,a3),d1
+	jeq		99f						| no priority pixel
+	* buffer offset of the word containing the cell
+	move.w	d4,d6
+	lsl.w	#3+2,d6					| ring line*4
+	lea		mulLROW_STRIDE_table,a6
+	move.l	(a6,d6.w),d1
+	moveq	#-2,d6
+	and.l	d0,d6
+	and.l	#0xFFFF,d6				| (D0 upper word: garbage)
+	add.l	d6,d1
+	move.l	r_overlay_end,a6
+	move.l	d1,(OV_OFFSET,a6)
+	* full priority (the usual case: walls): constant masks
+	moveq	#-1,d1
+	cmp.l	(a3),d1
+	jne		1f
+	cmp.l	(4,a3),d1
+	jne		1f
+	lea		prio_mask_even,a3
+	btst	#0,d0
+	jeq		0f
+	lea		prio_mask_odd,a3
+0:
+	move.l	a3,(OV_MASK,a6)
+	jra		9f
+1:
+	* partial: mask words built in the scratch buffer
+	move.l	a6,-(a7)
+	move.l	r_partial_end,a6
+	cmp.l	#r_partial_masks+MAX_PARTIAL_OVERLAYS*8*NB_PLAYFIELD_PLANES*2,a6
+	jcs		2f
+	move.l	(a7)+,a6
+	jra		99f						| no room: not hidden
+2:
+	movem.l	d0/d2/d5/a0-a1,-(a7)
+	move.l	a6,a1
+	lea		mirror_byte_table,a0
+	moveq	#8-1,d5
+3:
+	moveq	#0,d1
+	move.b	(a3)+,d1
+	tst.w	d3
+	jpl		4f
+	move.b	(a0,d1.w),d1			| flipped tile: mirrored mask
+4:
+	btst	#0,d0
+	jne		5f
+	lsl.w	#8,d1					| even column: left byte of the word
+5:
+	.rept	NB_PLAYFIELD_PLANES
+	move.w	d1,(a6)+
+	.endr
+	dbf		d5,3b
+	move.l	a6,r_partial_end
+	move.l	a1,d1
+	movem.l	(a7)+,d0/d2/d5/a0-a1
+	move.l	(a7)+,a6
+	move.l	d1,(OV_MASK,a6)
+9:
+	lea		(OV_SIZEOF,a6),a6
+	move.l	a6,r_overlay_end
+99:
+	movem.l	(a7)+,d1/d3/a3
+	rts
+
+* appends the recorded overlays to the job list
+emit_priority_overlays:
+	lea		r_overlays,a2
+0:
+	cmp.l	r_overlay_end,a2
+	jcc		99f
+	move.l	c_job_end,a5
+	cmp.l	#r_jobs+JOB_SIZEOF*(MAX_JOBS-2),a5
+	jcc		99f						| job list full
+	move.l	(OV_OFFSET,a2),d0
+	move.l	c_dest_base,d1
+	add.l	d0,d1
+	move.l	d1,(JOB_DEST,a5)
+	add.l	r_restore,d0
+	move.l	d0,(JOB_PLANES,a5)
+	move.l	(OV_MASK,a2),(JOB_MASK,a5)
+	move.w	#1,(JOB_KIND,a5)
+	lea		(OV_SIZEOF,a2),a2
+	* publish the job, restart the chain if it ran out of work
+	lea		(JOB_SIZEOF,a5),a5
+	move.l	a5,c_job_end
+	tst.b	c_busy
+	jne		0b
+	lea		_custom,a5
+	move.l	a2,-(a7)
+	jbsr	kick_chain
+	move.l	(a7)+,a2
+	jra		0b
+99:
+	rts
+
+*****************************************************************
 * blitter chain (Commando)
 *
 * the chain is fed from 2 lists:
@@ -1117,6 +1374,8 @@ next_blit:
 	jcc		20f						| no job available (yet)
 	move.w	c_plane,d1				| 0,4,...
 	jne		11f
+	tst.w	(JOB_KIND,a0)
+	jne		30f
 	* first plane of a job: registers common to all the blits
 	move.w	(JOB_CON1,a0),(bltcon1,a5)
 	move.w	(JOB_ABMOD,a0),d0
@@ -1160,6 +1419,25 @@ next_blit:
 	rts
 20:
 	moveq	#0,d0
+	rts
+30:
+	* priority overlay: 1 interleaved blit, 8 lines x all planes, 1 word
+	move.l	#0x0FCA0000,(bltcon0,a5)	| A,B,C,D: D = A.B + /A.C, no shift
+	move.l	#-1,(bltafwm,a5)
+	clr.w	(bltamod,a5)
+	move.w	#PLANE_BYTES-2,d0
+	move.w	d0,(bltbmod,a5)
+	move.w	d0,(bltcmod,a5)
+	move.w	d0,(bltdmod,a5)
+	move.l	(JOB_MASK,a0),(bltapt,a5)
+	move.l	(JOB_PLANES,a0),(bltbpt,a5)
+	move.l	(JOB_DEST,a0),a1
+	move.l	a1,(bltcpt,a5)
+	move.l	a1,(bltdpt,a5)
+	lea		(JOB_SIZEOF,a0),a0
+	move.l	a0,c_job_ptr
+	move.w	#((8*NB_PLAYFIELD_PLANES)<<6)+1,(bltsize,a5)
+	moveq	#1,d0
 	rts
 
 *****************************************************************
@@ -1261,6 +1539,16 @@ nb_bobs:
 nb_missing_bobs:
 	.word	0
 	.endif
+r_overlay_end:
+	.long	0
+r_partial_end:
+	.long	0
+r_deferred_end:
+	.long	0
+r_cell_stamp:
+	.word	0
+r_drawing_deferred:
+	.byte	0
 c_busy:
 	.byte	0
 c_list_done:
@@ -1291,6 +1579,12 @@ erase_list_1a:
 	.skip	ER_SIZEOF*MAX_JOBS
 erase_list_1b:
 	.skip	ER_SIZEOF*MAX_JOBS
+r_cell_marks:
+	.skip	NB_COLUMNS*64*2
+r_overlays:
+	.skip	OV_SIZEOF*MAX_OVERLAYS
+r_deferred:
+	.skip	MAX_DEFERRED*4
 
 *****************************************************************
 * copper list
@@ -1315,6 +1609,16 @@ erase_list_1b:
 	.set	colidx,colidx+1
 	.endr
 	.endm
+
+* priority masks of the cells that are all priority pixels (A source)
+prio_mask_even:
+	.rept	8*NB_PLAYFIELD_PLANES
+	.word	0xFF00
+	.endr
+prio_mask_odd:
+	.rept	8*NB_PLAYFIELD_PLANES
+	.word	0x00FF
+	.endr
 
 debug_copperlist:
 	.word	bplcon0,0x200
@@ -1378,6 +1682,9 @@ screen_buffer_1:
 	.skip	RING_SIZE+24
 screen_buffer_2:
 	.skip	RING_SIZE+24
+* priority masks of the partial cells (built each frame)
+r_partial_masks:
+	.skip	MAX_PARTIAL_OVERLAYS*8*NB_PLAYFIELD_PLANES*2
 * motion objects (bobs): header, index, variants, bob data
 mo_bobs_buffer:
 	.skip	MO_BOBS_BUFFER_SIZE

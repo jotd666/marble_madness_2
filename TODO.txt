@@ -1,8 +1,4 @@
 HIGH PRIORITY:
-- priority: MO colors 0-7 are hidden by playfield pixels with bit 7 set (marble behind walls).
-  Idea: 1-bit priority plane per ring line (built with the tiles, 8 bytes per tile), extra
-  blit to compute mask AND NOT priority for low priority objects overlapping priority pixels
-- implement start level cheat properly
 - insert coin with "fire" in attract/non-playing mode
 - palette issues in Practice, Aerial, Icebox, Sandbox, Pinball (all 3)
   Wierd Walls, Silly,
@@ -14,6 +10,7 @@ MEDIUM PRIORITY:
 - high scores: save the EEPROM shadow (io region +0x1000) to disk
 - 2/3 players: dip switch (0x80 of 0x600012), P3 inputs not mapped
 - CD32 version
+- clean rebuild from clean repository
 
 LOW PRIORITY:
 - ROM in fast memory (OPT_ROM_IN_FASTMEM, loader part not written): finish the ROM relocs

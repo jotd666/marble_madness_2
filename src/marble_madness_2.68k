@@ -396,6 +396,17 @@ start_game_hook:
 	move.w	d0,(a2)
 	moveq	#-1,d0
 	move.l	d0,(0x7FB9EC-0x7FB776,a2)	| EXT_00c7: no tutorial messages
+	* the marble of the level select belongs to the best player of the last
+	* race (lb_41710: status 9 = finished): players in the game have finished
+	lea		(0x7F8400-0x7FB776,a2),a0	| player structures (0x80 bytes)
+	moveq	#3-1,d0
+3:
+	cmp.b	#2,(37,a0)					| player number, 0xFF: not playing
+	jhi		4f
+	move.b	#9,(36,a0)
+4:
+	lea		(0x80,a0),a0
+	dbf		d0,3b
 	move.w	#6,(a3)
 	addq.l	#4,a7						| no return
 	ROM_JUMP	0x48AF8

@@ -18,7 +18,9 @@ inputs:
 outputs (data dir, loaded at runtime by osd_set_context):
 - pf_tiles_XX.bin: playfield tiles, CPU drawn (can be in fast memory)
     16384 words: tile number+1 (0: not converted)
-    then N tiles: 8 lines x NB_PLANES bytes (interleaved, line by line)
+    then N tiles: 8 lines x NB_PLANES bytes (interleaved, line by line),
+    followed by 8 bytes: priority mask (1 bit per pixel, bit 7 = left pixel:
+    the arcade pixel bit 7, playfield in front of low priority objects)
 - mo_bobs_XX.bin: motion objects (bobs), blitter drawn (chip memory)
     header: .l size of header+index+variants, .l nb variants,
             .w variant size, .w nb planes
@@ -134,6 +136,7 @@ def convert_context(suffix, pf_used, mo_used, mapping, reps):
         idx = mapping[pft[c] & 0x7F]
         pl = planar(idx, 1)          # 8 x NB_PLANES x 2 bytes
         tile_data += pl[:, :, 0].tobytes()
+        tile_data += np.packbits(((pft[c] & 0x80) != 0).astype(np.uint8), axis=1).tobytes()
         tile_number[c] = n + 1
     with open(os.path.join(data_dir, "pf_tiles_%s.bin" % suffix), "wb") as f:
         f.write(tile_number.astype(">u2").tobytes())
