@@ -43,7 +43,6 @@ import mm2hw
 import palette_cluster
 
 args = [a for a in sys.argv[1:]]
-# default: 7 planes 128 colors
 NB_PLANES = int(args.pop(0)) if args and len(args[0]) == 1 else 7
 NB_COLORS = 1 << NB_PLANES
 data_dir = os.path.join(this_dir, os.pardir, os.pardir, "data")
@@ -67,6 +66,29 @@ def read_used(files):
 
 pft = mm2hw.pf_tiles()
 mot = mm2hw.mo_tiles()
+
+# MO palettes 0, 1, 2 are the player 1/2/3 palettes (blue/red/green marble):
+# identical except for pixel values 1 to 5. A marble graphic (rolling,
+# crashed, falling, melting, dizzy... and the player flags) logged for one
+# player is needed for the other players too. Texts and digits also use
+# palette 0 but never the other ones: not propagated
+PLAYER_MO_PALETTES = (0, 1, 2)
+PLAYER_PIXELS = np.arange(1, 6)
+PLAYER_MO_CODES = range(0x0AE0, 0x1000)
+
+def propagate_player_colors(mo_used):
+    added = 0
+    for (code, w, h, color, flip), n in list(mo_used.items()):
+        if color not in PLAYER_MO_PALETTES or code not in PLAYER_MO_CODES:
+            continue
+        if not np.isin(mo_image(code, w, h, flip), PLAYER_PIXELS).any():
+            continue
+        for c in PLAYER_MO_PALETTES:
+            k = (code, w, h, c, flip)
+            if k not in mo_used:
+                mo_used[k] = n
+                added += 1
+    return added
 
 def mo_image(code, w, h, flip):
     img = np.zeros((h * 8, w * 8), np.int32)
@@ -187,6 +209,7 @@ report = {}
 for ctx in contexts:
     d = os.path.join(used_dir, "ctx_%02x" % ctx)
     pf_used, mo_used = read_used(glob.glob(os.path.join(d, "*.txt")) + common)
+    nb_player_mos = propagate_player_colors(mo_used)
     P = read_palettes(os.path.join(d, "palettes.bin"))
     U = usage_weights(pf_used, mo_used)
     reps, mp, err = palette_cluster.cluster(U, P, NB_COLORS)
@@ -196,8 +219,8 @@ for ctx in contexts:
     mapping = palette_cluster.full_mapping(mp)
     pf_size, mo_size, n_pf, n_var, n_bob = convert_context("%02x" % ctx, pf_used, mo_used, mapping, reps)
     pf_max, mo_max = max(pf_max, pf_size), max(mo_max, mo_size)
-    print("context %02x: %d palettes, %d indexes -> %d colors (rms error %.1f), %d PF tiles, %d MO variants (%d bytes of bob data)" % (
-        ctx, len(P), int((U > 0).sum()), NB_COLORS, err ** 0.5, n_pf, n_var, n_bob))
+    print("context %02x: %d palettes, %d indexes -> %d colors (rms error %.1f), %d PF tiles, %d MO variants (%d bytes of bob data, %d added for the other players)" % (
+        ctx, len(P), int((U > 0).sum()), NB_COLORS, err ** 0.5, n_pf, n_var, n_bob, nb_player_mos))
 
 # buffer sizes for the Amiga program (rounded, + margin)
 def roundup(n):

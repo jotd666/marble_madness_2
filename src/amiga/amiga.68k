@@ -156,6 +156,10 @@ apply_settings:
 0:
 	btst	#2,d0
 	sne		no_first_time_messages
+	
+	btst	#3,d0
+	sne		port_0_joystick_flag
+	
 	* dip switches (0x600012, active low): 2 players
 	move.w	#0xFF7F,dip_switches
 	move.l	nb_players_option,d0
@@ -163,6 +167,9 @@ apply_settings:
 	jne		0f
 	move.w	#0xFFFF,dip_switches		| 3 players (arcade default)
 0:
+
+	move.b	start_level_option+3,d0
+	move.b	d0,start_level_set
 	rts
 
 *****************************************************************
@@ -882,11 +889,14 @@ level3_vbl:
 	jne		0f
 	not.b	pause_flag
 0:
+
 	move.l	joypad_2_state,d1
+	tst.b	port_0_joystick_flag
+	jeq		0f	
 	moveq	#0,d0
 	jbsr	_read_joystick
 	move.l	d0,joypad_2_state
-
+0:
 	jbsr	update_inputs
 	jbsr	update_music_volume
 	.ifne	OPT_ENABLE_LOGGING
@@ -980,6 +990,17 @@ add_30_seconds:
 0:
 	move.l	(a7)+,a6
 	rts
+
+
+remove_10_seconds:
+	move.l	a6,-(a7)
+	lea		ram_region,a6
+	cmp.b	#10,(0xB6EC-0x8000,a6)
+	jcs		0f
+	sub.b	#10,(0xB6EC-0x8000,a6)
+0:
+	move.l	(a7)+,a6
+	rts
 	
 *****************************************************************
 * inputs => shadow I/O memory (active low)
@@ -995,6 +1016,7 @@ update_inputs:
 	lea		keyboard_table,a0
 	move.l	joypad_1_state,d1
 	move.l	joypad_2_state,d2
+
 
 	* buttons
 	move.w	#0xFFFF,d0
@@ -1133,6 +1155,11 @@ handle_keyboard:
 	cmp.b	#0x51,d0		| F2: add time
 	jne		4f
 	jbsr	add_30_seconds
+	st.b	cheat_used
+4:
+	cmp.b	#0x52,d0		| F3: rem time
+	jne		4f
+	jbsr	remove_10_seconds
 	st.b	cheat_used
 4:
 
@@ -1443,6 +1470,9 @@ misc_options:
 	.long	WHDLTAG_CUSTOM3_GET
 nb_players_option:
 	.long	0
+	.long	WHDLTAG_CUSTOM4_GET
+start_level_option:
+	.long	0
 	.long	0
 _resload:
 	.long	0
@@ -1474,6 +1504,8 @@ _keyexit:
 ntsc_flag:
 	.byte	0
 frameskip:
+	.byte	0
+port_0_joystick_flag:
 	.byte	0
 cheat_keys_flag:
 	.byte	0

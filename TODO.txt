@@ -4,17 +4,19 @@ HIGH PRIORITY:
   blit to compute mask AND NOT priority for low priority objects overlapping priority pixels
 - implement start level cheat properly
 - insert coin with "fire" in attract/non-playing mode
-- palette issues in Aerial, Wield Walls, Sandbox, Pinball (all 3) Oasis
+- palette issues in Practice, Aerial, Icebox, Sandbox, Pinball (all 3)
+  Wierd Walls, Silly,
+- sfx sample rate higher?
 
 MEDIUM PRIORITY:
 - SLIP bands: objects only visible in some bands should be clipped (text boxes)
-- full screen tile redraws (transitions) are slow: spread over several frames?
 - static objects (title logo...) are erased/redrawn each frame
 - high scores: save the EEPROM shadow (io region +0x1000) to disk
 - 2/3 players: dip switch (0x80 of 0x600012), P3 inputs not mapped
+- CD32 version
 
 LOW PRIORITY:
 - ROM in fast memory (OPT_ROM_IN_FASTMEM, loader part not written): finish the ROM relocs
   per site (reloc_report.txt, harness -reloc -shadowrom, iterate_relocs.sh)
-- 128 colors option (convert_graphics.py 7)
+- full screen tile redraws (transitions) are slow: spread over several frames?
 

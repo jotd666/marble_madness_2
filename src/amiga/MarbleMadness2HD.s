@@ -53,8 +53,9 @@ _config
 	dc.b	"C2:X:25 Hz rendering:0;"
 	dc.b	"C2:X:50 Hz game logic (slower):1;"
 	dc.b	"C2:X:no tutorial messages:2;"
+	dc.b	"C2:X:joystick in port 0 (player 2):3;"	
 	dc.b	"C3:L:players:2,3;"
-	dc.b	"C4:L:start level:1,2,3,4,5,6,7,8,9,10,11,12;"
+	dc.b	"C4:L:start levels:normal,set 1,set 2,set 3,king of the mountain;"
 	dc.b	0
 
 	IFD BARFLY

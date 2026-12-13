@@ -20,6 +20,9 @@
 
 	.global		mm2_reset
 	.global		main_loop_hook
+	.global		start_game_hook
+	.global		start_level_set
+	.global		floor_attribute_hook
 	.global		mm2_frame_irq
 	.global		mm2_jsa_irq
 	.global		ram_region_bases
@@ -344,6 +347,58 @@ level_setup_hook:
 	jbsr	set_level_context
 	movem.l	(a7)+,d0-d1/a0-a1
 	ROM_JUMP	0x4FF76
+* lb_4da4c (object vs floor): replaces MOVEA.L 16(A2),A0 / MOVEQ #0,D0 /
+* MOVE.B (A0),D0 at 0x4DA92. 16(A2) points into the floor attribute maps
+* (ROM, 0x37000-0x3A000). A child object (lb_4e9c8) copies it from its parent
+* (84(A0)): a dead parent whose slot was reused gives garbage (0x4E944879 seen
+* in the Silly race). The arcade 68000 only sees 24 bits and reads unmapped
+* space; here it's an access fault. Garbage => attribute 0
+floor_attribute_hook:
+	move.l	(16,a2),a0
+	move.l	a0,d0
+	sub.l	rom_base,d0
+	cmp.l	#PROGRAM_ROM_SIZE,d0
+	jcc		0f
+	moveq	#0,d0
+	move.b	(a0),d0
+	rts
+0:
+	moveq	#0,d0
+	rts
+* game start (state 2, 0x4887E): replaces MOVE.W #3,(A3) /
+* MOVE.W lb_1161c,(A2) (start level, 0 in the ROM: practice).
+* start_level_set (set by the OSD):
+* 0: normal (practice)
+* 1, 2, 3: level select of the levels 1-4, 6-9, 11-14 (state 6, as after
+*    the practice or a bonus level)
+* 4: king of the mountain (level 16)
+* a non-zero level also skips the tutorial messages (mask = -1 at 0x4888A)
+* < A2: level number (0x7FB776), A3: game state (0x7FB744)
+* > Z flag: level == 0
+start_game_hook:
+	move.w	#3,(a3)						| level setup next
+	moveq	#0,d0
+	move.b	start_level_set,d0
+	jne		1f
+	move.l	rom_base,a0
+	move.w	(0x1161C,a0),(a2)			| original start level
+	rts
+1:
+	cmp.w	#4,d0
+	jne		2f
+	move.w	#16,(a2)
+	rts
+2:
+	* level select of the set: no level setup now
+	subq.w	#1,d0
+	mulu	#5,d0
+	addq.w	#1,d0
+	move.w	d0,(a2)
+	moveq	#-1,d0
+	move.l	d0,(0x7FB9EC-0x7FB776,a2)	| EXT_00c7: no tutorial messages
+	move.w	#6,(a3)
+	addq.l	#4,a7						| no return
+	ROM_JUMP	0x48AF8
 * game main loop (lb_48726): replaces JSR $1008A at 0x4873A, once per loop
 * iteration (every frame, except during long setups). Main context, SR=0x2000:
 * the OSD can do what can't be done from the interrupts (loading files...)
@@ -397,18 +452,6 @@ game_soft_reset:
 	move.l	stack_top_address,a7
 	ROM_JUMP	ENTRYPOINT
 
-floor_attribute_hook:
-	move.l	(16,a2),a0
-	move.l	a0,d0
-	sub.l	rom_base,d0
-	cmp.l	#PROGRAM_ROM_SIZE,d0	| unsigned: also rejects below rom_base
-	jcc		0f
-	moveq	#0,d0
-	move.b	(a0),d0
-	rts
-0:
-	moveq	#0,d0
-	rts
 	
 *****************************************************************
 * patch list engine (same format as Bad Dudes)
@@ -585,6 +628,9 @@ rom_base:
 * 0x600012 (active low). 0x80: 3 players, 0x20: 3 players (test mode)
 dip_switches:
 	.word	0xFFFF
+* 0: practice, 1-3: level select of a set, 4: king of the mountain
+start_level_set:
+	.byte	0
 skip_level_request:
 	.byte	0
 	.align	2

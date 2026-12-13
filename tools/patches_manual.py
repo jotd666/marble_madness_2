@@ -45,7 +45,11 @@ add_p(0x00772, "game_soft_reset", "service mode exit: reads reset vectors & jump
 ###########################################
 add_ps(0x48d2a, "level_setup_hook", "level setup: JSR $4FF76")
 add_ps(0x4873a, "main_loop_hook", "game main loop: JSR $1008A")
+add_pss(0x4887e, "start_game_hook", fill=4, comment="game start: MOVE.W #3,(A3) / MOVE.W lb_1161c,(A2)")
+add_ps(0x4da92, "floor_attribute_hook", "object floor attribute read: garbage pointer check")
+add_nop(0x4da98, 2, "rest of MOVE.B (A0),D0")
 add_ps(0x40750, "demo_setup_hook", "attract demo: JSR $4EB46 (SetupPFDemo)")
+add_ps(0x48DE0,"race_frame_hook","level skipper hook")
 for o in (0x40668, 0x406b6, 0x40780, 0x48ca8, 0x4f306):
     add_ps(o, "static_screen_hook", "static screen: JSR $4261A")
 
@@ -55,7 +59,5 @@ for o in (0x40668, 0x406b6, 0x40780, 0x48ca8, 0x4f306):
 # 6...) trigger it on the Amiga, where the rendering interrupts take a good
 # part of the CPU time
 add_b(0x10254, "0x60", "software watchdog: BLT.S => BRA.S")
-add_ps(0x48DE0,"race_frame_hook","level skipper hook")
 
-add_ps(0x4da92, "floor_attribute_hook", "object floor attribute read: garbage pointer check")
-add_nop(0x4da98, 2, "rest of MOVE.B (A0),D0")
+
