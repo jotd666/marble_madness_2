@@ -1,0 +1,27 @@
+{
+ "vgm": "../pack/09 Pinball Bonus (Part 2).vgz",
+ "out": "../out/mm2_09_pinball_bonus_part_2.mod",
+ "title": "mm2 pinball bonus pa",
+ "speed": 6,
+ "tick": 735.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [0, 1, 2], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [4]},
+  {"src": [5], "oversample": 20},
+  {"src": [], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "oki": {"map": {"2": 3, "6": 3}, "gain": 0.5},
+ "_analysis": [
+  "ch0: 136 notes, energy 88%, median midi 53, 1 instruments, median 0.10s",
+  "ch1: 132 notes, energy 6%, median midi 82, 1 instruments, median 0.10s",
+  "ch2: 132 notes, energy 6%, median midi 66, 1 instruments, median 0.10s",
+  "ch3: 132 notes, energy 4%, median midi 61, 1 instruments, median 0.10s",
+  "ch4: 124 notes, energy 25%, median midi 79, 1 instruments, median 0.10s",
+  "ch5: 92 notes, energy 17%, median midi 51, 1 instruments, median 0.22s",
+  "ch6: 132 notes, energy 7%, median midi 70, 1 instruments, median 0.11s",
+  "ch7: 132 notes, energy 2%, median midi 70, 1 instruments, median 0.11s",
+  "dropped [3, 6, 7] (energy 13%)"
+ ]
+}

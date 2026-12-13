@@ -1,0 +1,26 @@
+{
+ "vgm": "../pack/15 Deep Sea Race.vgz",
+ "out": "../out/mm2_15_deep_sea_race.mod",
+ "title": "mm2 deep sea race",
+ "speed": 6,
+ "tick": 735.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [5, 7]},
+  {"src": [4]},
+  {"src": [3, 6], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [0, 1, 2], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2}
+ ],
+ "_analysis": [
+  "ch0: 195 notes, energy 17%, median midi 45, 2 instruments, median 0.16s",
+  "ch1: 195 notes, energy 13%, median midi 72, 2 instruments, median 0.16s",
+  "ch2: 195 notes, energy 21%, median midi 67, 2 instruments, median 0.16s",
+  "ch3: 71 notes, energy 33%, median midi 67, 1 instruments, median 1.13s",
+  "ch4: 132 notes, energy 88%, median midi 67, 1 instruments, median 0.35s",
+  "ch5: 119 notes, energy 100%, median midi 66, 1 instruments, median 0.32s",
+  "ch6: 63 notes, energy 37%, median midi 79, 1 instruments, median 0.97s",
+  "ch7: 194 notes, energy 6%, median midi 33, 1 instruments, median 0.16s",
+  "merged [7] into [5, 7] (22% of its notes cut)"
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "vgm": "../pack/18 King of the Mountain Race.vgz",
+ "out": "../out/mm2_18_king_of_the_mountain_race.mod",
+ "title": "mm2 king of the moun",
+ "speed": 6,
+ "tick": 735.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [6, 7], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [0]},
+  {"src": [5], "oversample": 20},
+  {"src": [1], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "oki": {"map": {"2": 3, "3": 3, "4": 3, "5": 3, "6": 3}, "gain": 0.5},
+ "_analysis": [
+  "ch0: 283 notes, energy 79%, median midi 62, 2 instruments, median 0.15s",
+  "ch1: 275 notes, energy 50%, median midi 69, 4 instruments, median 0.15s (percussion)",
+  "ch2: 517 notes, energy 16%, median midi 67, 1 instruments, median 0.14s",
+  "ch3: 517 notes, energy 16%, median midi 69, 1 instruments, median 0.14s",
+  "ch4: 517 notes, energy 16%, median midi 71, 1 instruments, median 0.14s",
+  "ch5: 336 notes, energy 100%, median midi 45, 1 instruments, median 0.31s",
+  "ch6: 419 notes, energy 53%, median midi 65, 1 instruments, median 0.15s",
+  "ch7: 419 notes, energy 45%, median midi 72, 1 instruments, median 0.16s",
+  "dropped [2, 3, 4] (energy 47%)"
+ ]
+}

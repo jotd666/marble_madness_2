@@ -1,0 +1,26 @@
+{
+ "vgm": "../pack/16 Weird Walls Race.vgz",
+ "out": "../out/mm2_16_weird_walls_race.mod",
+ "title": "mm2 weird walls race",
+ "speed": 6,
+ "tick": 735.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [0, 1], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [5, 6], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [7], "oversample": 20},
+  {"src": [2, 3, 4], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "oki": {"map": {"11": 3}, "gain": 0.5},
+ "_analysis": [
+  "ch0: 176 notes, energy 36%, median midi 50, 1 instruments, median 0.15s",
+  "ch1: 176 notes, energy 57%, median midi 50, 1 instruments, median 0.15s",
+  "ch2: 204 notes, energy 14%, median midi 70, 3 instruments, median 0.11s (percussion)",
+  "ch3: 204 notes, energy 18%, median midi 68, 3 instruments, median 0.11s (percussion)",
+  "ch4: 204 notes, energy 8%, median midi 57, 3 instruments, median 0.11s (percussion)",
+  "ch5: 1 notes, energy 11%, median midi 38, 1 instruments, median 401.99s",
+  "ch6: 1 notes, energy 11%, median midi 38, 1 instruments, median 402.00s",
+  "ch7: 712 notes, energy 100%, median midi 38, 1 instruments, median 0.21s"
+ ]
+}

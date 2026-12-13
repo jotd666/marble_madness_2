@@ -1,0 +1,27 @@
+{
+ "vgm": "../pack/07 Astral Race.vgz",
+ "out": "../out/mm2_07_astral_race.mod",
+ "title": "mm2 astral race",
+ "speed": 6,
+ "tick": 695.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [1, 2], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [7]},
+  {"src": [0], "oversample": 20},
+  {"src": [3, 5], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "_analysis": [
+  "ch0: 347 notes, energy 45%, median midi 50, 2 instruments, median 0.36s",
+  "ch1: 327 notes, energy 48%, median midi 67, 1 instruments, median 0.17s",
+  "ch2: 327 notes, energy 52%, median midi 66, 1 instruments, median 0.18s",
+  "ch3: 575 notes, energy 20%, median midi 68, 3 instruments, median 0.17s (percussion)",
+  "ch4: 145 notes, energy 19%, median midi 52, 2 instruments, median 0.74s",
+  "ch5: 489 notes, energy 12%, median midi 64, 3 instruments, median 0.17s (percussion)",
+  "ch6: 525 notes, energy 17%, median midi 62, 1 instruments, median 0.18s",
+  "ch7: 535 notes, energy 20%, median midi 59, 1 instruments, median 0.18s",
+  "dropped [4] (energy 19%, would cut 78% of notes)",
+  "dropped [6] (energy 17%, would cut 74% of notes)"
+ ]
+}

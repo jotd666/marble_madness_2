@@ -1,0 +1,26 @@
+{
+ "vgm": "../pack/12 North Pole Race.vgz",
+ "out": "../out/mm2_12_north_pole_race.mod",
+ "title": "mm2 north pole race",
+ "speed": 6,
+ "tick": 820.5,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [4]},
+  {"src": [6]},
+  {"src": [3], "oversample": 20},
+  {"src": [2, 5], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "oki": {"map": {"12": 3}, "gain": 0.5},
+ "_analysis": [
+  "ch0: 127 notes, energy 25%, median midi 72, 6 instruments, median 0.23s",
+  "ch1: 125 notes, energy 30%, median midi 71, 5 instruments, median 0.28s",
+  "ch2: 132 notes, energy 16%, median midi 67, 3 instruments, median 0.19s (percussion)",
+  "ch3: 128 notes, energy 53%, median midi 48, 3 instruments, median 0.31s",
+  "ch4: 90 notes, energy 100%, median midi 55, 2 instruments, median 0.32s",
+  "ch5: 98 notes, energy 73%, median midi 63, 5 instruments, median 0.16s (percussion)",
+  "ch6: 125 notes, energy 73%, median midi 63, 3 instruments, median 0.32s",
+  "dropped [0, 1] (energy 55%)"
+ ]
+}

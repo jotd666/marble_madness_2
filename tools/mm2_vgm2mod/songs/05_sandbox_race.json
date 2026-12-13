@@ -1,0 +1,28 @@
+{
+ "vgm": "../pack/05 Sandbox Race.vgz",
+ "out": "../out/mm2_05_sandbox_race.mod",
+ "title": "mm2 sandbox race",
+ "speed": 6,
+ "tick": 692.5,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [4, 5], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [0, 6, 7], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [2], "oversample": 20},
+  {"src": [], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "oki": {"map": {"2": 3, "6": 3, "8": 3, "9": 3}, "gain": 0.5},
+ "_analysis": [
+  "ch0: 90 notes, energy 3%, median midi 55, 1 instruments, median 0.17s",
+  "ch1: 105 notes, energy 0%, median midi 83, 1 instruments, median 0.17s",
+  "ch2: 104 notes, energy 100%, median midi 54, 1 instruments, median 0.72s",
+  "ch3: 45 notes, energy 4%, median midi 50, 1 instruments, median 1.48s",
+  "ch4: 114 notes, energy 10%, median midi 66, 1 instruments, median 0.36s",
+  "ch5: 114 notes, energy 10%, median midi 58, 1 instruments, median 0.36s",
+  "ch6: 73 notes, energy 6%, median midi 69, 1 instruments, median 0.18s",
+  "ch7: 90 notes, energy 1%, median midi 55, 1 instruments, median 0.18s",
+  "dropped [3] (energy 4%, would cut 93% of notes)",
+  "dropped [1] (energy 0%, would cut 100% of notes)"
+ ]
+}

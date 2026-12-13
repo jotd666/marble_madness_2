@@ -1,0 +1,27 @@
+{
+ "vgm": "../pack/04 Aerial Race.vgz",
+ "out": "../out/mm2_04_aerial_race.mod",
+ "title": "mm2 aerial race",
+ "speed": 6,
+ "tick": 748.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [6, 7], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [1, 2, 3], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [0, 5], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "oki": {"map": {"2": 3, "6": 3}, "gain": 0.5},
+ "_analysis": [
+  "ch0: 93 notes, energy 29%, median midi 72, 1 instruments, median 0.79s",
+  "ch1: 322 notes, energy 35%, median midi 50, 1 instruments, median 0.18s",
+  "ch2: 322 notes, energy 14%, median midi 68, 1 instruments, median 0.10s",
+  "ch3: 322 notes, energy 5%, median midi 66, 1 instruments, median 0.10s",
+  "ch4: 330 notes, energy 5%, median midi 62, 1 instruments, median 0.10s",
+  "ch5: 91 notes, energy 17%, median midi 76, 2 instruments, median 0.79s",
+  "ch6: 137 notes, energy 30%, median midi 38, 1 instruments, median 0.39s",
+  "ch7: 161 notes, energy 70%, median midi 40, 2 instruments, median 0.21s",
+  "dropped [4] (energy 5%, would cut 100% of notes)"
+ ]
+}

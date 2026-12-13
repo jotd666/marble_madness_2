@@ -1,0 +1,13 @@
+{
+ "vgm": "../pack/01 Title Screen.vgz",
+ "out": "../out/mm2_01_title_screen.mod",
+ "title": "mm2 title screen",
+ "speed": 6,
+ "tick": 736.7,
+ "channels": [
+  {"src": [0, 1], "oversample": 14},
+  {"src": [6, 7]},
+  {"src": [2], "oversample": 20},
+  {"src": [3, 4, 5], "chord": true, "chord_note": 12, "loop_after": 0.2}
+ ]
+}

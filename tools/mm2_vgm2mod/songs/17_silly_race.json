@@ -1,0 +1,23 @@
+{
+ "vgm": "../pack/17 Silly Race.vgz",
+ "out": "../out/mm2_17_silly_race.mod",
+ "title": "mm2 silly race",
+ "speed": 6,
+ "tick": 735.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [0, 5], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [4]},
+  {"src": [1], "oversample": 20},
+  {"src": [2, 3], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "_analysis": [
+  "ch0: 187 notes, energy 74%, median midi 49, 1 instruments, median 0.64s",
+  "ch1: 441 notes, energy 60%, median midi 54, 1 instruments, median 0.31s",
+  "ch2: 348 notes, energy 45%, median midi 65, 6 instruments, median 0.16s (percussion)",
+  "ch3: 146 notes, energy 23%, median midi 62, 6 instruments, median 0.16s (percussion)",
+  "ch4: 444 notes, energy 3%, median midi 55, 1 instruments, median 0.32s",
+  "ch5: 187 notes, energy 26%, median midi 49, 1 instruments, median 0.65s"
+ ]
+}

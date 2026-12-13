@@ -1,0 +1,15 @@
+{
+ "vgm": "../pack/02 Credit.vgz",
+ "out": "../out/mm2_02_credit.mod",
+ "title": "mm2 credit",
+ "speed": 6,
+ "tick": 735.0,
+ "snap": 1,
+ "loop": false,
+ "channels": [
+  {"src": [7], "oversample": 20}
+ ],
+ "_analysis": [
+  "ch7: 1 notes, energy 100%, median midi 36, 1 instruments, median 2.87s"
+ ]
+}

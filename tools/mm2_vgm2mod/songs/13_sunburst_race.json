@@ -1,0 +1,27 @@
+{
+ "vgm": "../pack/13 Sunburst Race.vgz",
+ "out": "../out/mm2_13_sunburst_race.mod",
+ "title": "mm2 sunburst race",
+ "speed": 6,
+ "tick": 735.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [4, 5, 7], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [2]},
+  {"src": [0, 6], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [3], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "oki": {"map": {"2": 3, "6": 3}, "gain": 0.5},
+ "_analysis": [
+  "ch0: 226 notes, energy 11%, median midi 48, 1 instruments, median 0.15s",
+  "ch1: 142 notes, energy 1%, median midi 62, 1 instruments, median 0.81s",
+  "ch2: 494 notes, energy 80%, median midi 64, 1 instruments, median 0.32s",
+  "ch3: 658 notes, energy 31%, median midi 65, 3 instruments, median 0.15s (percussion)",
+  "ch4: 64 notes, energy 58%, median midi 67, 1 instruments, median 1.16s",
+  "ch5: 64 notes, energy 13%, median midi 79, 1 instruments, median 1.15s",
+  "ch6: 226 notes, energy 11%, median midi 48, 1 instruments, median 0.15s",
+  "ch7: 64 notes, energy 29%, median midi 67, 1 instruments, median 1.15s",
+  "dropped [1] (energy 1%, would cut 100% of notes)"
+ ]
+}

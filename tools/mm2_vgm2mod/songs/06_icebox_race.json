@@ -1,0 +1,29 @@
+{
+ "vgm": "../pack/06 Icebox Race.vgz",
+ "out": "../out/mm2_06_icebox_race.mod",
+ "title": "mm2 icebox race",
+ "speed": 6,
+ "tick": 735.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [6, 2]},
+  {"src": [3]},
+  {"src": [4]},
+  {"src": [1], "oversample": 20}
+ ],
+ "_analysis": [
+  "ch0: 43 notes, energy 1%, median midi 76, 1 instruments, median 0.06s",
+  "ch1: 1 notes, energy 100%, median midi 25, 1 instruments, median 37.18s",
+  "ch2: 1 notes, energy 0%, median midi 62, 1 instruments, median 15.82s",
+  "ch3: 2 notes, energy 10%, median midi 34, 2 instruments, median 12.58s",
+  "ch4: 17 notes, energy 6%, median midi 84, 1 instruments, median 0.22s",
+  "ch5: 30 notes, energy 2%, median midi 64, 1 instruments, median 0.72s",
+  "ch6: 194 notes, energy 32%, median midi 84, 2 instruments, median 0.14s",
+  "ch7: 5 notes, energy 0%, median midi 40, 1 instruments, median 0.18s",
+  "dropped [5] (energy 2%, would cut 47% of notes)",
+  "dropped [0] (energy 1%, would cut 42% of notes)",
+  "dropped [7] (energy 0%, would cut 40% of notes)",
+  "merged [2] into [6, 2] (0% of its notes cut)"
+ ]
+}

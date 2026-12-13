@@ -109,6 +109,8 @@ def main(cfg_fn):
     for n in notes:
         n["t1"] = min(n["t1"], end_time)
     T = cfg.get("tick", 735.0)
+    # the MOD tempo is an integer BPM: quantize with its exact tick (no drift)
+    T = 2.5 * 44100 / round(2.5 * 44100 / T)
     speed = cfg.get("speed", 6)
     bpm = 2.5 * 44100 / T
     # ---- timing: driver writes the channels serially: group starts, rounded to ticks
@@ -126,7 +128,10 @@ def main(cfg_fn):
         gt[b] = prev = k
     # phase: most events on row starts
     hist = collections.Counter(k % speed for k in gt.values())
-    off = (speed - hist.most_common(1)[0][0]) % speed
+    # shift earlier (not later) to keep the timing of the song start
+    off = -hist.most_common(1)[0][0]
+    if off and min(gt.values()) + off < 0:
+        off += speed
     snap = cfg.get("snap", 0)
     prev = -1
     for b in groups:
@@ -273,8 +278,12 @@ def main(cfg_fn):
                         mm = note_midi(n)
                         if rlo <= mm <= rhi:
                             gains = [(int(round(k)), db2g(-0.75 * (x - tl_ref))) for k, x in n["ctl"]]
+                            pitch = None
+                            if len(n["pitch"]) > 1 and ch.get("pitch", True):
+                                pitch = [(tick_at(t), A.kc_to_midi(kc, kf)) for t, kc, kf in n["pitch"][1:]]
                             events.append(dict(mc=mc, k0=n["k0"], k1=n["k1"], sid=sid, note=n_lo + mm - rlo,
-                                               gains=gains, retrig=True, keyoff=n["k1"], start=n["k0"]))
+                                               gains=gains, retrig=True, keyoff=n["k1"], start=n["k0"],
+                                               pitch=pitch, midi=mm))
     # ---- OKI (sample chip): each voice trigger is a note of its own sample
     if cfg.get("oki"):
         okicfg = cfg["oki"]
@@ -290,6 +299,18 @@ def main(cfg_fn):
             g = db2g(-3 * t["att"])     # 3 dB steps
             events.append(dict(mc=mc, k0=k0, k1=k0 + 1, sid=sid, note=oki.mod_note(v), gains=[(k0, g * okicfg.get("gain", 1.0))],
                                retrig=True, keyoff=None, start=k0, oki=True))
+    # ---- more than 31 samples: drop the least used ones
+    if len(samples) > 31:
+        imp = collections.Counter()
+        for e in events:
+            # drums (OKI samples) are short but essential: always kept
+            imp[e["sid"]] += 1e9 if e.get("oki") else (e["k1"] - e["k0"]) * e["gains"][0][1]
+        keep = sorted(range(len(samples)), key=lambda i: -imp[i])[:31]
+        keep_set = set(keep)
+        print("warning: %d samples, dropping %s" % (len(samples), [samples[i].name for i in range(len(samples)) if i not in keep_set]))
+        remap = {old: new for new, old in enumerate(sorted(keep))}
+        samples = [samples[i] for i in sorted(keep)]
+        events = [dict(e, sid=remap[e["sid"]]) for e in events if e["sid"] in keep_set]
     # ---- levels: samples normalized; relative levels -> MOD volumes
     peaks = [np.abs(s.data).max() + 1e-9 for s in samples]
     gmax = max(peaks)
@@ -314,6 +335,8 @@ def main(cfg_fn):
             mod.samples[si].volume = c.most_common(1)[0][0]
     # ---- patterns
     nb_ticks = max(max(e["k1"] for e in events), int(end_time / T)) + 1
+    if cfg.get("loop"):
+        nb_ticks = int(round(tick_at(end_time))) if end_time >= groups[0] else nb_ticks
     nb_rows = (nb_ticks + speed - 1) // speed + 1
     grid = [[None] * 4 for _ in range(nb_rows)]
     conflicts = 0
@@ -350,10 +373,28 @@ def main(cfg_fn):
             # volume automation until the next event of this channel
             gi, g = 0, e["gains"][0][1]
             r_end = min(nb_rows, (nxt + speed - 1) // speed)
+            per = float(M.PERIODS[e["note"]])
+            per0 = per
+            pi, pm = 0, None
             for r in range(row + 1, r_end):
                 k = r * speed
                 if k >= nxt:
                     break
+                # pitch changes inside the note (slides, vibrato): portamento
+                # up/down (1xx/2xx) towards the arcade pitch at the end of the row
+                if e.get("pitch") and k < e["k1"] and speed > 1:
+                    while pi < len(e["pitch"]) and e["pitch"][pi][0] <= k + speed:
+                        pm = e["pitch"][pi][1]; pi += 1
+                    if pm is not None:
+                        target = per0 * 2 ** (-(pm - e["midi"]) / 12)
+                        target = min(856.0, max(113.0, target))
+                        delta = target - per
+                        step = int(round(abs(delta) / (speed - 1)))
+                        if step >= 1 and grid[r][mc] is None:
+                            step = min(step, 0xFF)
+                            grid[r][mc] = dict(note=None, sample=0, eff=0x1 if delta < 0 else 0x2, param=step)
+                            per += (-step if delta < 0 else step) * (speed - 1)
+                            continue
                 while gi + 1 < len(e["gains"]) and e["gains"][gi + 1][0] <= k:
                     gi += 1; g = e["gains"][gi][1]
                 gain = g * env_gain(t_start + (k - k0) * T / 44100)
@@ -375,21 +416,49 @@ def main(cfg_fn):
                 c["eff"], c["param"] = eff, p; break
         else:
             print("warning: no room for F%02x" % p)
+    # loop: back to the VGM loop point (Bxx), the loop start begins a pattern
+    loop_row = None
     if cfg.get("loop"):
-        last = grid[nb_rows - 1]
+        lt = v.loop_time or 0
+        lk = tick_at(lt) if lt >= groups[0] else lt / T + off
+        loop_row = min(nb_rows - 1, int(round(lk / speed)))
+    def put_effect(r, eff, param):
         for mc in range(4):
-            if last[mc] is None:
-                last[mc] = dict(note=None, sample=0, eff=0xB, param=0); break
-    for p0 in range(0, nb_rows, 64):
-        pat = mod.new_pattern()
-        mod.order.append(len(mod.patterns) - 1)
-        for r in range(64):
-            if p0 + r >= nb_rows:
-                break
-            for mc in range(4):
-                c = grid[p0 + r][mc]
-                if c:
-                    pat[r][mc] = M.Cell(c["note"], c["sample"], c["eff"], c["param"])
+            if grid[r][mc] is None:
+                grid[r][mc] = dict(note=None, sample=0, eff=eff, param=param); return True
+        for mc in range(4):
+            if grid[r][mc]["eff"] in (0, 0xC):
+                grid[r][mc]["eff"], grid[r][mc]["param"] = eff, param; return True
+        print("warning: no room for %X%02X at row %d" % (eff, param, r))
+        return False
+    segments = [(0, nb_rows)] if not loop_row else [(0, loop_row), (loop_row, nb_rows)]
+    pat_index = {}
+    loop_order = 0
+    for si_, (r0, r1) in enumerate(segments):
+        if si_ == 1:
+            loop_order = len(mod.order)
+        for p0 in range(r0, r1, 64):
+            n = min(64, r1 - p0)
+            rows = [grid[p0 + r] for r in range(n)]
+            last_of_song = p0 + n == nb_rows
+            if n < 64 and not last_of_song:
+                put_effect(p0 + n - 1, 0xD, 0)
+            if last_of_song and cfg.get("loop"):
+                put_effect(nb_rows - 1, 0xB, loop_order)
+            key = tuple(tuple((c["note"], c["sample"], c["eff"], c["param"]) if c else None for c in row) for row in rows)
+            if key not in pat_index:
+                pat = mod.new_pattern()
+                pat_index[key] = len(mod.patterns) - 1
+                for r, row in enumerate(rows):
+                    for mc in range(4):
+                        c = row[mc]
+                        if c:
+                            pat[r][mc] = M.Cell(c["note"], c["sample"], c["eff"], c["param"])
+            mod.order.append(pat_index[key])
+    if len(mod.order) > 128:
+        print("warning: %d positions, more than 128" % len(mod.order))
+    if len(mod.patterns) > 64:
+        print("warning: %d patterns (more than 64: M!K! module)" % len(mod.patterns))
     out = os.path.join(base, cfg["out"])
     print("samples:", len(mod.samples), collections.Counter(s.name[:2] for s in mod.samples))
     size = mod.save(out)

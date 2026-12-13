@@ -1,0 +1,25 @@
+{
+ "vgm": "../pack/10 Highrise Race.vgz",
+ "out": "../out/mm2_10_highrise_race.mod",
+ "title": "mm2 highrise race",
+ "speed": 6,
+ "tick": 747.5,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [0]},
+  {"src": [5]},
+  {"src": [1], "oversample": 20},
+  {"src": [], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "oki": {"map": {"2": 3, "6": 3}, "gain": 0.5},
+ "_analysis": [
+  "ch0: 433 notes, energy 100%, median midi 60, 2 instruments, median 0.18s",
+  "ch1: 129 notes, energy 26%, median midi 48, 1 instruments, median 0.20s",
+  "ch2: 57 notes, energy 2%, median midi 73, 1 instruments, median 0.09s",
+  "ch3: 57 notes, energy 2%, median midi 70, 1 instruments, median 0.09s",
+  "ch4: 57 notes, energy 2%, median midi 65, 1 instruments, median 0.09s",
+  "ch5: 4 notes, energy 7%, median midi 60, 1 instruments, median 9.74s",
+  "dropped [2, 3, 4] (energy 5%)"
+ ]
+}

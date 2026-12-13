@@ -1,0 +1,16 @@
+{
+ "vgm": "../pack/03 Practice Race.vgz",
+ "out": "../out/mm2_03_practice_race.mod",
+ "title": "mm2 practice race",
+ "speed": 6,
+ "tick": 677.2,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [0, 1], "chord": true, "chord_note": 17, "loop_after": 0.2, "transpose": true},
+  {"src": [2], "oversample": 20},
+  {"src": [3, 4], "chord": true, "chord_note": 12, "loop_after": 0.2, "transpose": true},
+  {"src": [6, 7], "loop_after": 0, "oversample": 4, "min_rate": 6000, "env_s": 1.0}
+ ],
+ "oki": {"map": {"2": 3, "6": 3}, "gain": 0.5}
+}

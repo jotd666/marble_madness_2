@@ -48,7 +48,7 @@ class Module:
                 out += bytes(22) + struct.pack(">HBBHH", 0, 0, 0, 0, 1)
         out += struct.pack("BB", len(self.order), 127)
         out += bytes(self.order + [0] * (128 - len(self.order)))
-        out += b"M.K." if self.nch == 4 else b"%dCHN" % self.nch
+        out += (b"M.K." if len(self.patterns) <= 64 else b"M!K!") if self.nch == 4 else b"%dCHN" % self.nch
         for p in self.patterns:
             for row in p:
                 for c in row:
@@ -95,6 +95,9 @@ def play(m, rate=44100, max_seconds=600):
                         ch["vol"] = min(64, c.param)
                 if c.effect == 0xE and c.param >> 4 == 0xC and tick == (c.param & 15):
                     ch["vol"] = 0
+                if c.effect in (1, 2) and tick > 0 and ch["per"]:
+                    ch["per"] = min(856, max(113, ch["per"] + (c.param if c.effect == 2 else -c.param)))
+                    ch["step"] = PAL_CLOCK / ch["per"] / rate
                 if c.effect == 0xA and tick > 0:
                     ch["vol"] = max(0, min(64, ch["vol"] + (c.param >> 4) - (c.param & 15)))
             n = int(round(rate * 2.5 / bpm))

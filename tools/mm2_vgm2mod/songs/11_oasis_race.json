@@ -1,0 +1,28 @@
+{
+ "vgm": "../pack/11 Oasis Race.vgz",
+ "out": "../out/mm2_11_oasis_race.mod",
+ "title": "mm2 oasis race",
+ "speed": 6,
+ "tick": 735.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [5]},
+  {"src": [2, 3, 6], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [4], "oversample": 20},
+  {"src": [], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "oki": {"map": {"10": 3, "11": 3}, "gain": 0.5},
+ "_analysis": [
+  "ch0: 700 notes, energy 12%, median midi 62, 1 instruments, median 0.29s",
+  "ch1: 700 notes, energy 14%, median midi 69, 1 instruments, median 0.30s",
+  "ch2: 127 notes, energy 18%, median midi 52, 4 instruments, median 0.89s",
+  "ch3: 127 notes, energy 21%, median midi 59, 3 instruments, median 0.89s",
+  "ch4: 528 notes, energy 100%, median midi 43, 1 instruments, median 0.88s",
+  "ch5: 1600 notes, energy 81%, median midi 61, 1 instruments, median 0.19s",
+  "ch6: 127 notes, energy 18%, median midi 52, 4 instruments, median 0.89s",
+  "ch7: 127 notes, energy 21%, median midi 52, 3 instruments, median 0.89s",
+  "dropped [0, 1] (energy 25%)",
+  "dropped [7] (energy 21%, would cut 94% of notes)"
+ ]
+}

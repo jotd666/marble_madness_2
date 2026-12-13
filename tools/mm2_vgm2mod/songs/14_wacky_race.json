@@ -1,0 +1,26 @@
+{
+ "vgm": "../pack/14 Wacky Race.vgz",
+ "out": "../out/mm2_14_wacky_race.mod",
+ "title": "mm2 wacky race",
+ "speed": 6,
+ "tick": 735.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [4]},
+  {"src": [1, 2, 3], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [0], "oversample": 20},
+  {"src": [5, 6], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "_analysis": [
+  "ch0: 688 notes, energy 52%, median midi 54, 8 instruments, median 0.11s",
+  "ch1: 641 notes, energy 10%, median midi 66, 8 instruments, median 0.11s",
+  "ch2: 576 notes, energy 9%, median midi 62, 4 instruments, median 0.11s",
+  "ch3: 557 notes, energy 12%, median midi 59, 5 instruments, median 0.11s",
+  "ch4: 175 notes, energy 100%, median midi 59, 8 instruments, median 0.49s",
+  "ch5: 483 notes, energy 17%, median midi 65, 9 instruments, median 0.11s (percussion)",
+  "ch6: 435 notes, energy 27%, median midi 65, 9 instruments, median 0.12s (percussion)",
+  "ch7: 448 notes, energy 15%, median midi 67, 6 instruments, median 0.11s",
+  "dropped [7] (energy 15%, would cut 74% of notes)"
+ ]
+}

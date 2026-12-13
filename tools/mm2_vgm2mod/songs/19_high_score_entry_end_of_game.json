@@ -1,0 +1,28 @@
+{
+ "vgm": "../pack/19 High Score Entry (End of Game).vgz",
+ "out": "../out/mm2_19_high_score_entry_end_of_game.mod",
+ "title": "mm2 high score entry",
+ "speed": 6,
+ "tick": 793.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [2, 3], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [4, 5], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [0, 1], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "oki": {"map": {"2": 3, "6": 3}, "gain": 0.5},
+ "_analysis": [
+  "ch0: 60 notes, energy 1%, median midi 52, 1 instruments, median 0.20s",
+  "ch1: 60 notes, energy 21%, median midi 52, 1 instruments, median 0.20s",
+  "ch2: 56 notes, energy 38%, median midi 60, 1 instruments, median 0.19s",
+  "ch3: 56 notes, energy 62%, median midi 48, 1 instruments, median 0.19s",
+  "ch4: 37 notes, energy 12%, median midi 82, 1 instruments, median 0.41s",
+  "ch5: 37 notes, energy 19%, median midi 70, 1 instruments, median 0.41s",
+  "ch6: 54 notes, energy 14%, median midi 60, 1 instruments, median 0.19s",
+  "ch7: 49 notes, energy 12%, median midi 64, 1 instruments, median 0.41s",
+  "dropped [6] (energy 14%, would cut 100% of notes)",
+  "dropped [7] (energy 12%, would cut 100% of notes)"
+ ]
+}

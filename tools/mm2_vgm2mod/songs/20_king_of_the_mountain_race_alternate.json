@@ -1,0 +1,27 @@
+{
+ "vgm": "../pack/20 King of the Mountain Race [Alternate].vgz",
+ "out": "../out/mm2_20_king_of_the_mountain_race_alternate.mod",
+ "title": "mm2 king of the moun",
+ "speed": 6,
+ "tick": 823.0,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {"src": [0, 1], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [6, 7], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
+  {"src": [5], "oversample": 20},
+  {"src": [], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+ ],
+ "oki": {"map": {"2": 3, "5": 3, "6": 3}, "gain": 0.5},
+ "_analysis": [
+  "ch0: 23 notes, energy 30%, median midi 64, 1 instruments, median 0.15s",
+  "ch1: 23 notes, energy 70%, median midi 76, 1 instruments, median 0.15s",
+  "ch2: 36 notes, energy 6%, median midi 69, 1 instruments, median 0.16s",
+  "ch3: 36 notes, energy 6%, median midi 71, 1 instruments, median 0.16s",
+  "ch4: 36 notes, energy 6%, median midi 73, 1 instruments, median 0.16s",
+  "ch5: 18 notes, energy 54%, median midi 45, 1 instruments, median 0.65s",
+  "ch6: 28 notes, energy 24%, median midi 62, 1 instruments, median 0.23s",
+  "ch7: 28 notes, energy 21%, median midi 69, 1 instruments, median 0.23s",
+  "dropped [2, 3, 4] (energy 18%)"
+ ]
+}
