@@ -901,7 +901,7 @@ build_bob_job:
 	sub.w	d1,d6
 	jle		99f
 	moveq	#-1,d1
-	lsl.w	d3,d1		| d3 = shift
+	lsl.w	d3,d1
 	move.w	d1,(JOB_FWM+2,a5)
 3:
 	move.w	d0,a0					| first dest word
@@ -1323,6 +1323,8 @@ debug_copperlist:
 
 game_copperlist:
 	.word	fmode,3
+	* the startup (blank) copperlist could have reset it
+	.word	bplcon0,GAME_BPLCON0
 	* colors: hi nibbles then lo nibbles (LOCT), 32 per bank
 copper_colors_hi:
 	.set	bank,0

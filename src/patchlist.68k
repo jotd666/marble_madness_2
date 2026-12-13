@@ -27,6 +27,7 @@ patchlist:
 	PL_PS	0x078a6,sound_command_hook
 	PL_P	0x079ac,game_fatal_error	| TRAP #0, STOP, RESET
 	PL_P	0x1023c,game_soft_reset	| reads reset vectors & jumps
+	PL_B	0x10254,0x60	| software watchdog: BLT.S => BRA.S
 	PL_PS	0x40668,static_screen_hook	| static screen: JSR $4261A
 	PL_PS	0x406b6,static_screen_hook	| static screen: JSR $4261A
 	PL_PS	0x40750,demo_setup_hook	| attract demo: JSR $4EB46 (SetupPFDemo)
@@ -34,5 +35,4 @@ patchlist:
 	PL_PS	0x48ca8,static_screen_hook	| static screen: JSR $4261A
 	PL_PS	0x48d2a,level_setup_hook	| level setup: JSR $4FF76
 	PL_PS	0x4f306,static_screen_hook	| static screen: JSR $4261A
-	PL_PS	0x48DE0,race_frame_hook  | for level skip
 	PL_END

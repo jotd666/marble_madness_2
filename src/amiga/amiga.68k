@@ -70,6 +70,8 @@ OPT_ENABLE_LOGGING = 1
 	.endif
 
 BORDERBLANK = 1
+* 6, 7 or 8 bitplanes (bit 4: 8 planes)
+GAME_BPLCON0 = 0x200+BORDERBLANK+((NB_PLAYFIELD_PLANES&7)<<12)+((NB_PLAYFIELD_PLANES>>3)<<4)
 COPPER_NOP = 0x1FE
 
 * arcade screen is 336x240, the Amiga shows 320x240 (8 pixels cropped
@@ -184,12 +186,6 @@ demo_game:
 	jbsr	load_graphics
 
 	jbsr	platform_init
-
-	move.l	start_level_option,d0
-	jeq		0f
-	move.l	rom_base,a0
-	move.w	d0,(0x1161C,a0)
-0:
 
 	jmp		mm2_reset				| relocates, patches, jumps to the game
 
@@ -494,11 +490,7 @@ platform_init:
 	* 60Hz display: no extra mid-screen game interrupt
 	move.w	#COPPER_NOP,pal_intreq_block_game
 0:
-	.if		NB_PLAYFIELD_PLANES==8
-    move.w #0x0210+BORDERBLANK,(bplcon0,a5)
-	.else
-    move.w #0x200+BORDERBLANK+((NB_PLAYFIELD_PLANES&7)<<12)+((NB_PLAYFIELD_PLANES>>3)<<4),(bplcon0,a5)
-	.endif
+    move.w #GAME_BPLCON0,(bplcon0,a5)	| also set by the game copperlist
 	* bit 9: KILLEHB, else with 6 planes colors 32-63 are half-brite copies of 0-31
     move.w #0x0224,(bplcon2,a5)
     move.w #0x0C00+(BORDERBLANK<<5),(bplcon3,a5)
@@ -1230,9 +1222,6 @@ misc_options:
 	.long	0
 	.long	WHDLTAG_CUSTOM3_GET
 nb_players_option:
-	.long	0
-	.long	WHDLTAG_CUSTOM4_GET
-start_level_option:
 	.long	0
 	.long	0
 _resload:

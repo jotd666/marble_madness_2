@@ -26,6 +26,8 @@ AMIGASRC = amiga
 SOURCE = $(AMIGASRC)/MarbleMadness2HD.s
 GENPATCHES_PY = ..\tools\generate_patches.py
 CONVERT_GFX_PY = ..\assets\amiga\convert_graphics.py
+# with 6 planes there are color conflicts because of dynamic palette
+NB_PLANES = 7
 
 # those 2 are defined for my PC, should include whdload.i
 # and system includes.
@@ -48,7 +50,7 @@ patchlist.68k $(PROGNAME)_relocs.68k: $(GENPATCHES_PY) ..\tools\patches_manual.p
 	cmd /c $(GENPATCHES_PY)
 
 $(AMIGASRC)/gfx_sizes.inc: $(CONVERT_GFX_PY)
-	cmd /c $(CONVERT_GFX_PY) 6
+	cmd /c $(CONVERT_GFX_PY) $(NB_PLANES)
 
 $(PROGNAME).o: $(PROGNAME).68k $(PROGNAME)_relocs.68k patchlist.68k $(PROGNAME).inc
 	$(ASM) $(PROGNAME).68k -o $(PROGNAME).o
