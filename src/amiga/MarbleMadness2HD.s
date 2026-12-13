@@ -54,7 +54,7 @@ _config
 	dc.b	"C2:X:50 Hz game logic (slower):1;"
 	dc.b	"C2:X:no tutorial messages:2;"
 	dc.b	"C3:L:players:2,3;"
-	dc.b	"C4:L:start level:1,2,3,4,5,6;"
+	dc.b	"C4:L:start level:1,2,3,4,5,6,7,8,9,10,11,12;"
 	dc.b	0
 
 	IFD BARFLY

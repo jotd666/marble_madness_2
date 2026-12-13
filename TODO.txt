@@ -2,11 +2,9 @@ HIGH PRIORITY:
 - priority: MO colors 0-7 are hidden by playfield pixels with bit 7 set (marble behind walls).
   Idea: 1-bit priority plane per ring line (built with the tiles, 8 bytes per tile), extra
   blit to compute mask AND NOT priority for low priority objects overlapping priority pixels
-- sound: map JSA commands to samples/modules (osd_sound_command)
-- implement start level cheat
-- cheat infinite time
+- implement start level cheat properly
 - insert coin with "fire" in attract/non-playing mode
-- option to get rid of tutorial text (press fire for turbo, etc..)
+- palette issues in Aerial, Wield Walls, Sandbox, Pinball (all 3) Oasis
 
 MEDIUM PRIORITY:
 - SLIP bands: objects only visible in some bands should be clipped (text boxes)

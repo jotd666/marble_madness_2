@@ -397,6 +397,19 @@ game_soft_reset:
 	move.l	stack_top_address,a7
 	ROM_JUMP	ENTRYPOINT
 
+floor_attribute_hook:
+	move.l	(16,a2),a0
+	move.l	a0,d0
+	sub.l	rom_base,d0
+	cmp.l	#PROGRAM_ROM_SIZE,d0	| unsigned: also rejects below rom_base
+	jcc		0f
+	moveq	#0,d0
+	move.b	(a0),d0
+	rts
+0:
+	moveq	#0,d0
+	rts
+	
 *****************************************************************
 * patch list engine (same format as Bad Dudes)
 *****************************************************************

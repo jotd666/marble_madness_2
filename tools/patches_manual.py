@@ -56,3 +56,6 @@ for o in (0x40668, 0x406b6, 0x40780, 0x48ca8, 0x4f306):
 # part of the CPU time
 add_b(0x10254, "0x60", "software watchdog: BLT.S => BRA.S")
 add_ps(0x48DE0,"race_frame_hook","level skipper hook")
+
+add_ps(0x4da92, "floor_attribute_hook", "object floor attribute read: garbage pointer check")
+add_nop(0x4da98, 2, "rest of MOVE.B (A0),D0")
