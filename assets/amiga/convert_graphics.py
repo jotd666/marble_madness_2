@@ -43,7 +43,8 @@ import mm2hw
 import palette_cluster
 
 args = [a for a in sys.argv[1:]]
-NB_PLANES = int(args.pop(0)) if args and len(args[0]) == 1 else 6
+# default: 7 planes 128 colors
+NB_PLANES = int(args.pop(0)) if args and len(args[0]) == 1 else 7
 NB_COLORS = 1 << NB_PLANES
 data_dir = os.path.join(this_dir, os.pardir, os.pardir, "data")
 used_dir = os.path.join(this_dir, "used_graphics")

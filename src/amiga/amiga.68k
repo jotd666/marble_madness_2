@@ -58,6 +58,15 @@ AFB_68020 = 1
 NB_PLAYFIELD_PLANES = GFX_NB_PLANES
 NB_COLORS = 1<<NB_PLAYFIELD_PLANES
 
+* music: biggest .mod (chip buffer)
+MAX_MODULE_SIZE = 0x30000
+MUSIC_LOW_VOLUME = 32
+* JSA III commands (found by running the sound board program)
+JSA_CMD_STOP_ALL_2 = 0x01			| 0x00 and 0x01: everything off
+JSA_CMD_MUSIC_VOLUME_NORMAL = 0x0A
+JSA_CMD_MUSIC_VOLUME_LOW = 0x0B
+JSA_CMD_MUSIC_FADE = 0x1C			| fades out in about 1 second
+
 * 0: ROM loaded at address 0 (default, no ROM relocation, works with
 *    chip memory only). 1: ROM in fast memory, relocated (needs complete
 *    ROM relocation tables: still being validated with the test harness)
@@ -100,6 +109,7 @@ BIT_COIN2 = 1
 	.global		osd_enable_interrupts
 	.global		osd_disable_interrupts
 	.global		osd_set_context
+	.global		osd_main_loop
 	.global		_custom			| ptplayer
 
 	.text
@@ -589,11 +599,216 @@ osd_sound_command:
 	st.b	jsa_coin_response_pending
 	rts
 0:
-	* TODO: sound effects/tunes (commands 0x07, 0x0B, 0x0C, 0x0E,
-	* 0x1C, 0x26, 0x8F... seen in attract mode)
 	.ifne	OPT_ENABLE_LOGGING
 	move.w	d0,last_sound_command
 	.endif
+	movem.l	d0-d1/a0,-(a7)
+	and.w	#0xFF,d0
+	cmp.w	#JSA_CMD_STOP_ALL_2,d0
+	jhi		0f
+	* 0x00, 0x01: everything off
+	move.w	#-1,music_request
+	jbsr	stop_music
+	* TODO: stop sound effects
+	jra		9f
+0:
+	cmp.w	#JSA_CMD_MUSIC_FADE,d0
+	jne		0f
+	move.w	#-1,music_request		| a tune not started yet: forget it
+	st.b	music_fading
+	jra		9f
+0:
+	cmp.w	#JSA_CMD_MUSIC_VOLUME_LOW,d0
+	jne		0f
+	move.w	#MUSIC_LOW_VOLUME,music_target_volume
+	jra		9f
+0:
+	cmp.w	#JSA_CMD_MUSIC_VOLUME_NORMAL,d0
+	jne		0f
+	move.w	#64,music_target_volume
+	jra		9f
+0:
+	* tune?
+	lea		music_codes,a0
+1:
+	move.b	(a0)+,d1
+	jmi		2f						| end of the list: not a tune
+	cmp.b	d1,d0
+	jne		1b
+	* the same tune again while it plays: nothing to do
+	cmp.w	playing_music,d0
+	jne		3f
+	tst.b	music_fading
+	jeq		9f
+3:
+	* loading the module can't be done here (interrupts):
+	* osd_main_loop starts it
+	move.w	d0,music_request
+	jra		9f
+2:
+	* sound effects, value in D0
+	jbsr	handle_sound_effects
+9:
+	movem.l	(a7)+,d0-d1/a0
+	rts
+
+*****************************************************************
+* music: one .mod per arcade tune, loaded on demand in a chip buffer
+* (music_XX.mod, XX: JSA command in hex)
+*****************************************************************
+
+* JSA tune commands (see assets/amiga/music_codes.txt)
+music_codes:
+	.byte	0x0C,0x0D,0x0E,0x0F,0x10,0x11,0x12,0x13,0x14,0x15
+	.byte	0x17,0x18,0x19,0x1A,0x1B,0x1D,0x1E,0x22,0x24
+	.byte	-1
+	.align	2
+
+handle_sound_effects:
+	movem.l	d0/d1/d2/a0/a1/a6,-(a7)
+	lea		_custom,a6
+
+	and.w	#0xFF,d0
+
+	moveq	#0,d2
+	lsl.w	#3,d0
+	lea		sound_table,a0
+
+
+	move.w	(a0,d0.w),d1	| sound type
+	jeq	11f		| no sound
+	cmp.w	#3,d1
+	jeq	10f			| looped mute for now
+2:
+*	cmp.w	#1,d1
+*	jne	4f		| music module
+	move.w	(2,a0,d0.w),d1
+	move.l	(4,a0,d0.w),a0
+	lea		_custom,a6
+* sound loops not active right now
+* the music already takes a lot of channels
+*	tst		d1
+*	jeq	3f
+*	
+*	* looped sound
+*	moveq	#0,d0
+*	move.b	(10,a0),d0		| channel
+*
+*	lea		looped_sound_enabled,a1
+*	
+*	* sound stop
+*	clr.b	(a1,d0.w)
+*	movem.l	d0/a0,-(a7)
+*	jbsr	_mt_stopfx
+*	movem.l	(a7)+,d0/a0
+*	tst.b	d2
+*	jne		10f		| sound stop requested: done
+*2:
+*	* now that prev loop is stopped, play the next one
+*	st.b	(a1,d0.w)
+*	jbsr		_mt_loopfx
+*	jra	10f
+3:
+	jbsr		_mt_playfx
+10:
+	movem.l	(a7)+,d0/d1/d2/a0/a1/a6
+	rts
+11:
+*	.ifndef	RELEASE
+*	lsr.w	#3,d0
+*	move.w	d0,d2
+*	BREAKPOINT	"unknown sound (in d2)"
+*	.endif
+	jra		10b
+12:
+	* stop all sounds
+	jbsr	_mt_end
+	jra		10b
+	
+
+	
+
+
+* called by the game main loop (main context, interrupts enabled):
+* loads and starts a requested tune
+osd_main_loop:
+	tst.w	music_request
+	jmi		99f
+	movem.l	d0-d2/a0-a2/a6,-(a7)
+	move.w	#0x2700,sr
+	move.w	music_request,d2
+	move.w	#-1,music_request
+	move.w	#0x2000,sr
+	tst.w	d2
+	jmi		9f						| cancelled meanwhile
+	jbsr	stop_music
+	cmp.w	loaded_music,d2
+	jeq		1f
+	* load the module (the previous one is stopped: same buffer)
+	move.w	#-1,loaded_music
+	lea		music_file,a0
+	move.w	d2,d0
+	jbsr	set_context_filename
+	lea		music_buffer,a1
+	move.l	#MAX_MODULE_SIZE,d0
+	jbsr	load_file
+	move.w	d2,loaded_music
+1:
+	lea		_custom,a6
+	move.w	music_target_volume,d0
+	move.w	d0,music_volume
+	jsr		_mt_mastervol
+	lea		music_buffer,a0
+	moveq	#0,d0					| first position
+	jbsr	play_module
+	move.w	d2,playing_music
+9:
+	movem.l	(a7)+,d0-d2/a0-a2/a6
+99:
+	rts
+
+* preserves all registers
+stop_music:
+	movem.l	d0-d1/a0-a1/a6,-(a7)
+	clr.b	music_fading
+	move.w	#-1,playing_music
+	lea		_custom,a6
+	jsr		_mt_end
+	movem.l	(a7)+,d0-d1/a0-a1/a6
+	rts
+
+* vertical blank: fade out, volume changes (JSA commands 0x1C, 0x0A, 0x0B)
+update_music_volume:
+	tst.w	playing_music
+	jmi		9f
+	move.w	music_volume,d0
+	tst.b	music_fading
+	jeq		1f
+	subq.w	#1,d0					| 64 frames
+	jgt		2f
+	jra		stop_music
+1:
+	move.w	music_target_volume,d1
+	cmp.w	d1,d0
+	jeq		9f
+	jcs		3f
+	subq.w	#2,d0
+	cmp.w	d1,d0
+	jge		2f
+	move.w	d1,d0
+	jra		2f
+3:
+	addq.w	#2,d0
+	cmp.w	d1,d0
+	jle		2f
+	move.w	d1,d0
+2:
+	move.w	d0,music_volume
+	move.l	a6,-(a7)
+	lea		_custom,a6
+	jsr		_mt_mastervol
+	move.l	(a7)+,a6
+9:
 	rts
 
 * plays a module (ptplayer)
@@ -603,7 +818,8 @@ osd_sound_command:
 play_module:
 	movem.l	d0-d1/a0-a1/a6,-(a7)
 	lea		_custom,a6
-	jsr		_mt_end					| current tune off
+	jsr		_mt_end					| current tune off (trashes D0/A0)
+	movem.l	(a7),d0-d1/a0-a1		| module & start position again
 	sub.l	a1,a1					| samples are in the module
 	jsr		_mt_init
 	jsr		_mt_start
@@ -672,6 +888,7 @@ level3_vbl:
 	move.l	d0,joypad_2_state
 
 	jbsr	update_inputs
+	jbsr	update_music_volume
 	.ifne	OPT_ENABLE_LOGGING
 	* dump request from the debugger (or the test bench)
 	tst.b	log_dump_request
@@ -1175,6 +1392,7 @@ osd_break:
 1002: .asciz    "AKS_ENTERDEBUGGER 1"
 1003:
 	.align	2
+	.include	"sound_entries.68k"
 
 	.include	"mm2_renderer.68k"
 
@@ -1200,6 +1418,8 @@ mo_bobs_file:
 	.asciz	"mo_bobs_00.bin"
 palette_reps_file:
 	.asciz	"palette_reps_00.bin"
+music_file:
+	.asciz	"music_00.mod"
 	.ifne	OPT_ENABLE_LOGGING
 * log_CC_NNN_x: context, dump number, t(iles)/m(otion objects)/p(alettes)
 log_tiles_file:
@@ -1259,6 +1479,19 @@ cheat_keys_flag:
 	.byte	0
 cheat_used:
 	.byte	0
+music_fading:
+	.byte	0
+	.align	2
+music_request:
+	.word	-1			| tune to start (JSA command), -1: none
+loaded_music:
+	.word	-1			| tune in music_buffer
+playing_music:
+	.word	-1
+music_volume:
+	.word	64
+music_target_volume:
+	.word	64
 no_first_time_messages:
 	.byte	0
 pause_flag:
@@ -1329,3 +1562,9 @@ palette_reps:
 	.align	4
 mo_bob_index:
 	.skip	0x4000*4
+
+	BSS_CHIP_SECTION
+	.align	8
+* current tune module (ptplayer plays the samples from it: chip)
+music_buffer:
+	.skip	MAX_MODULE_SIZE

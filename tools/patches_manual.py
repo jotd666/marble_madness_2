@@ -44,14 +44,15 @@ add_p(0x00772, "game_soft_reset", "service mode exit: reads reset vectors & jump
 # a hook that loads the context graphics then jumps to xxx
 ###########################################
 add_ps(0x48d2a, "level_setup_hook", "level setup: JSR $4FF76")
+add_ps(0x4873a, "main_loop_hook", "game main loop: JSR $1008A")
 add_ps(0x40750, "demo_setup_hook", "attract demo: JSR $4EB46 (SetupPFDemo)")
 for o in (0x40668, 0x406b6, 0x40780, 0x48ca8, 0x4f306):
     add_ps(o, "static_screen_hook", "static screen: JSR $4261A")
 
-# "Software Watch Dog" reset. The game resets itself if its 
-# main loop doesn't run for 128 frames (lb_10246). Level 6 setup takes 
-# much longer than that in the simulator, but my simulator may exaggerate
-# how much CPU the blitter interrupts take, so I can't say if real hardware has the problem.
-# let's play it safe, disable the watchdog
 
+# software watchdog (frame IRQ, lb_10246): resets the game ("Software Watch
+# Dog") when the main loop hasn't run for 128 frames. Long level setups (level
+# 6...) trigger it on the Amiga, where the rendering interrupts take a good
+# part of the CPU time
 add_b(0x10254, "0x60", "software watchdog: BLT.S => BRA.S")
+add_ps(0x48DE0,"race_frame_hook","level skipper hook")

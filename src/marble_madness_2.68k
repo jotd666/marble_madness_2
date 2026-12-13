@@ -19,6 +19,7 @@
 	.include	"marble_madness_2.inc"
 
 	.global		mm2_reset
+	.global		main_loop_hook
 	.global		mm2_frame_irq
 	.global		mm2_jsa_irq
 	.global		ram_region_bases
@@ -343,6 +344,12 @@ level_setup_hook:
 	jbsr	set_level_context
 	movem.l	(a7)+,d0-d1/a0-a1
 	ROM_JUMP	0x4FF76
+* game main loop (lb_48726): replaces JSR $1008A at 0x4873A, once per loop
+* iteration (every frame, except during long setups). Main context, SR=0x2000:
+* the OSD can do what can't be done from the interrupts (loading files...)
+main_loop_hook:
+	jbsr	osd_main_loop
+	ROM_JUMP	0x1008A
 
 * attract mode demo: replaces JSR $4EB46 (SetupPFDemo) at 0x40750
 * first argument: demo descriptor, level number at +8 (copied to 0x7FB776
