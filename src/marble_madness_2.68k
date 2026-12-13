@@ -26,6 +26,7 @@
 	.global		rom_base
 	.global		apply_patchlist
 	.global		dip_switches
+	.global		skip_level_request
 
 	.text
 
@@ -265,6 +266,50 @@ mm2_jsa_irq:
 	jsr		(a0)
 	movem.l	(a7)+,d0-d7/a0-a6
 	rts
+
+
+* There isn't a single flag to set: status byte +36 = 9 ("finished") is only part of it. 
+* What completes a level is the game's own goal routine, lb_4A406(player), which the movement
+* code calls when a marble rolls onto a goal floor tile. It:
+* 
+* decrements the racer count at $7FB748
+* records the finishing position (counter at $7FB74A, stored at +38 in the player)
+* sets +36 to 9 and handles the special levels
+* 
+* The race state (state 4, word $7FB744) ends when the racer count reaches 0. State 5 then
+* advances the level (ADDQ.W #1 at $4895C).
+* 
+* Player structures: 3 of them at $7F8400, $80 bytes apart. The movement code only calls the
+* routine when byte +37 (player number) is ≤ 2 and status +36 is 0 or 2 (rolling).
+* 
+
+
+race_frame_hook:
+	tst.b	skip_level_request
+	jeq		9f
+	clr.b	skip_level_request
+	movem.l	d0-d2/a0-a2,-(a7)
+	move.l	ram_region_bases+REGION_RAM*4,a2
+	lea		(0x400,a2),a2			| player structures (0x7F8400, 0x80 each)
+	moveq	#2,d2
+0:
+	cmp.b	#2,(37,a2)
+	jhi		1f
+	move.b	(36,a2),d0				| rolling: 0 or 2
+	jeq		2f
+	cmp.b	#2,d0
+	jne		1f
+2:
+	move.l	a2,-(a7)
+	move.l	rom_base,a0
+	jsr		(0x4A406,a0)			| "player reached the goal" (C: trashes D0-D1/A0-A1)
+	addq.l	#4,a7
+1:
+	lea		(0x80,a2),a2
+	dbf		d2,0b
+	movem.l	(a7)+,d0-d2/a0-a2
+9:
+	ROM_JUMP	0x40F1A
 
 *****************************************************************
 * patches
@@ -520,6 +565,8 @@ rom_base:
 * 0x600012 (active low). 0x80: 3 players, 0x20: 3 players (test mode)
 dip_switches:
 	.word	0xFFFF
+skip_level_request:
+	.byte	0
 	.align	2
 stack_top_address:
 	.long	0

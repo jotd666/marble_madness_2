@@ -1,7 +1,4 @@
 HIGH PRIORITY:
-- log the graphics of the whole game in MAME (tools/mame/log_usage.lua), recompute the palette
-  clusters with the palette dumps of all levels, check chip memory (per-level loading of
-  tiles/bobs like Bad Dudes if needed)
 - priority: MO colors 0-7 are hidden by playfield pixels with bit 7 set (marble behind walls).
   Idea: 1-bit priority plane per ring line (built with the tiles, 8 bytes per tile), extra
   blit to compute mask AND NOT priority for low priority objects overlapping priority pixels

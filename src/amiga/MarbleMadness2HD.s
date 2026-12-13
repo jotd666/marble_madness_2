@@ -52,7 +52,9 @@ _config
 	dc.b	"C1:X:cheat keys:0;"
 	dc.b	"C2:X:25 Hz rendering:0;"
 	dc.b	"C2:X:50 Hz game logic (slower):1;"
+	dc.b	"C2:X:no tutorial messages:2;"
 	dc.b	"C3:L:players:2,3;"
+	dc.b	"C4:L:start level:1,2,3,4,5,6;"
 	dc.b	0
 
 	IFD BARFLY

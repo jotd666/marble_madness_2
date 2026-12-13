@@ -34,7 +34,7 @@ WHDBASE = $(HDBASE)\PROJETS\HDInstall\DONE\WHDLoad
 WHDASM = vasmm68k_mot -DDATETIME -I$(HDBASE)/amiga39_JFF_OS/include -I$(WHDBASE)\Include -I$(WHDBASE) -devpac -nosym -Fhunkexe
 
 # leave amiga.o first
-OBJS = amiga.o $(PROGNAME).o ReadJoyPad.o
+OBJS = amiga.o $(PROGNAME).o ReadJoyPad.o ptplayer.o
 
 all: $(MAIN) $(WHDLOADER) $(WHDLOADER_CHIP)
 
@@ -56,7 +56,9 @@ amiga.o: $(AMIGASRC)/amiga.68k $(AMIGASRC)/mm2_renderer.68k $(AMIGASRC)/gfx_size
 	$(ASM) -I$(AMIGASRC) -I$(AMIGASRC)/mit_includes $(AMIGASRC)/amiga.68k -o amiga.o
 ReadJoyPad.o: $(AMIGASRC)/ReadJoyPad.68k $(AMIGASRC)/ReadJoyPad.i
 	$(ASM) -I$(AMIGASRC) -I$(AMIGASRC)/mit_includes $(AMIGASRC)/ReadJoyPad.68k -o ReadJoyPad.o
-
+ptplayer.o: $(AMIGASRC)/ptplayer.68k
+	$(ASM) -I$(AMIGASRC) -I$(AMIGASRC)/mit_includes $(AMIGASRC)/ptplayer.68k -o ptplayer.o
+	
 $(WHDLOADER) : $(SOURCE)
 	wdate.py> datetime
 	$(WHDASM) -o $(WHDLOADER) $(SOURCE)

@@ -98,6 +98,7 @@ BIT_COIN2 = 1
 	.global		osd_enable_interrupts
 	.global		osd_disable_interrupts
 	.global		osd_set_context
+	.global		_custom			| ptplayer
 
 	.text
 
@@ -141,6 +142,8 @@ apply_settings:
 	* 50Hz game logic: no extra mid-screen game interrupt
 	move.w	#COPPER_NOP,pal_intreq_block_game
 0:
+	btst	#2,d0
+	sne		no_first_time_messages
 	* dip switches (0x600012, active low): 2 players
 	move.w	#0xFF7F,dip_switches
 	move.l	nb_players_option,d0
@@ -164,6 +167,16 @@ demo_game:
 	* (vectors of the current VBR are preserved if VBR=0)
 	jbsr	load_program_rom
 
+	* "first-time messages" (tutorial: "press button for turbo"...)
+	* lb_46946 shows them unless operator option bit 7 of 0x7FB743 is set
+	* (EEPROM record 65, factory default 0x801A: messages on)
+	* BTST #7,EXT_0098 / BNE.S lb_4699e => BRA.S
+	tst.b	no_first_time_messages
+	jeq		0f
+	move.l	rom_base,a0
+	move.b	#0x60,(0x46958,a0)
+0:
+
 	* graphics of the static screens (converted by assets/amiga/convert_graphics.py)
 	* the other contexts are loaded by osd_set_context (game hooks)
 	moveq	#CTX_SCREENS,d0
@@ -171,6 +184,12 @@ demo_game:
 	jbsr	load_graphics
 
 	jbsr	platform_init
+
+	move.l	start_level_option,d0
+	jeq		0f
+	move.l	rom_base,a0
+	move.w	d0,(0x1161C,a0)
+0:
 
 	jmp		mm2_reset				| relocates, patches, jumps to the game
 
@@ -247,14 +266,18 @@ load_program_rom:
 	cmp.l	#0x80000,d6
 	jne		2b
 
-	* restore vectors
+	* restore vectors, except the initial SSP (address 0, unused by the CPU
+	* once running): the game reads it as data through NULL pointers (level 6
+	* has a NULL playfield column pointer: decoded from address 0, the 0x007F
+	* first word ends the column at once)
+	move.l	0.W,d1
 	sub.l	a0,a0
 	lea		saved_vectors,a1
 	moveq	#0x100/4-1,d0
 1:
 	move.l	(a1)+,(a0)+
 	dbf		d0,1b
-0:
+	move.l	d1,0.W
 	clr.l	rom_base
 	rts
 
@@ -512,6 +535,18 @@ platform_init:
 
 	* copper, bitplanes, blitter (no sprites)
     move.w #0x83C0,(dmacon,a5)
+
+	* ptplayer: CIA-B timer interrupt (level 6, vector at VBR+0x78)
+	* ROM vector table is unused by the game: free to take it
+	lea		_custom,a6
+	move.l	system_vbr,a0
+	moveq	#1,d0					| PAL
+	tst.b	ntsc_flag
+	jeq		0f
+	moveq	#0,d0					| NTSC
+0:
+	jsr		_mt_install_cia			| also enables EXTER (master bit below)
+
 	* keyboard (CIA-A), blitter, vblank, soft (copper)
 	move.w	#0xC06C,(intena,a5)
 	move.b	#0x88,0xBFED01			| CIA-A ICR: SP (keyboard)
@@ -567,6 +602,27 @@ osd_sound_command:
 	.ifne	OPT_ENABLE_LOGGING
 	move.w	d0,last_sound_command
 	.endif
+	rts
+
+* plays a module (ptplayer)
+* < A0: module (in chip memory, samples included)
+* < D0.W: start song position
+* preserves all registers
+play_module:
+	movem.l	d0-d1/a0-a1/a6,-(a7)
+	lea		_custom,a6
+	jsr		_mt_end					| current tune off
+	sub.l	a1,a1					| samples are in the module
+	jsr		_mt_init
+	jsr		_mt_start
+	movem.l	(a7)+,d0-d1/a0-a1/a6
+	rts
+
+stop_module:
+	movem.l	d0-d1/a0-a1/a6,-(a7)
+	lea		_custom,a6
+	jsr		_mt_end
+	movem.l	(a7)+,d0-d1/a0-a1/a6
 	rts
 
 *****************************************************************
@@ -705,6 +761,17 @@ level2_interrupt:
 	move.w	#8,_custom+intreq
 	rte
 
+
+add_30_seconds:
+	move.l	a6,-(a7)
+	lea		ram_region,a6
+	cmp.b	#99-30,(0xB6EC-0x8000,a6)
+	jhi		0f
+	add.b	#30,(0xB6EC-0x8000,a6)
+0:
+	move.l	(a7)+,a6
+	rts
+	
 *****************************************************************
 * inputs => shadow I/O memory (active low)
 * 0x600000: P1 button (bit 8, also start), P3 button (bit 0)
@@ -824,7 +891,7 @@ handle_keyboard:
 	lea		keyboard_table,a0
 	bclr	#7,d0
 	seq		(a0,d0.w)       | updates keyboard table
-	jne		2f				| we don't care about key release
+	jne		3f				| we don't care about key release
 	cmp.b	#5,d0			| "5" key like in MAME
 	jne		0f
 	move.b	#10,coin1_requested
@@ -847,15 +914,30 @@ handle_keyboard:
 	jne		2f
 	jra		quit_to_os
 2:
+	tst.b	cheat_keys_flag
+	jeq		0f
+	cmp.b	#0x50,d0		| F1: skip level
+	jne		4f
+	st.b	cheat_used
+	st.b	skip_level_request
+4:
+	cmp.b	#0x51,d0		| F2: add time
+	jne		4f
+	jbsr	add_30_seconds
+	st.b	cheat_used
+4:
+
+0:
 	.ifndef	RELEASE
 	tst.l	_resload
 	jeq		0f
-	cmp.b	#0x58,d0
+	cmp.b	#0x58,d0		| F9: crash/restart whdload
 	jne		0f
 	* crash game so we can restart (whdload)
 	ILLEGAL
 0:
 	.endif
+3:
 	* handshake
 	BSET	#0x06,0x1E01(A5)
 	moveq	#2,d0
@@ -866,6 +948,9 @@ handle_keyboard:
 	rts
 
 quit_to_os:
+	lea		_custom,a6
+	jsr		_mt_end					| stops audio DMA
+	jsr		_mt_remove_cia			| restores CIA-B timers & level 6 vector
 	move.l	_resload,a2
 	pea		TDREASON_OK
 	jmp		(resload_Abort,a2)
@@ -899,8 +984,8 @@ beamdelay:
 * (CC: context, NNN: dump number)
 *****************************************************************
 LOG_MO_HASH_SIZE = 4096
-LOG_NB_PALETTES = 64
-LOG_PALETTE_EVERY = 16		| frames
+LOG_NB_PALETTES = 128
+LOG_PALETTE_EVERY = 2		| frames
 
 dump_logs:
 	movem.l	d0-d1/a0-a2,-(a7)
@@ -956,8 +1041,6 @@ clear_logs:
 	dbf		d0,0b
 	clr.w	log_mo_count
 	clr.w	log_pal_count
-	clr.w	log_pal_next
-	move.w	#-1,log_pal_last		| first palette always differs
 	rts
 
 * < D1.W: tile word (bit 15: hflip). Trashes D0/D2/A0
@@ -1003,12 +1086,19 @@ log_mo_key:
 2:
 	rts
 
-* every LOG_PALETTE_EVERY frames: stores the arcade palette if it changed
+* every LOG_PALETTE_EVERY frames: stores the arcade palette if it's a new
+* one (checksum compared with all the stored ones). Short palette changes
+* (blinking, flashes) matter: an index that never differs from another one in
+* the logs is merged with it by the color conversion
 log_palette:
 	addq.w	#1,log_pal_timer
 	cmp.w	#LOG_PALETTE_EVERY,log_pal_timer
 	jcs		9f
 	clr.w	log_pal_timer
+	moveq	#0,d3
+	move.w	log_pal_count,d3
+	cmp.w	#LOG_NB_PALETTES,d3
+	jcc		9f						| full: keep the first ones
 	* pack the palette (one byte per word, MOVEP layout) in log_pal_current
 	move.l	palette_base,a0
 	lea		log_pal_current,a1
@@ -1023,26 +1113,21 @@ log_palette:
 	rol.w	#1,d2
 	addq.l	#4,a0
 	dbf		d0,0b
-	cmp.w	log_pal_last,d2
-	jeq		9f						| unchanged (checksum)
-	move.w	d2,log_pal_last
-	* store in the next slot (oldest overwritten when full)
-	move.w	log_pal_next,d0
-	move.w	d0,d1
-	addq.w	#1,d1
-	cmp.w	#LOG_NB_PALETTES,d1
-	jcs		1f
-	moveq	#0,d1
+	* already stored?
+	lea		log_pal_sums,a0
+	move.w	d3,d0
+	jra		2f
 1:
-	move.w	d1,log_pal_next
-	cmp.w	#LOG_NB_PALETTES,log_pal_count
-	jcc		2f
-	addq.w	#1,log_pal_count
+	cmp.w	(a0)+,d2
+	jeq		9f
 2:
-	lsl.w	#8,d0
-	add.w	d0,d0					| 512 bytes per slot (64 slots: fits in .w)
+	dbf		d0,1b
+	move.w	d2,(a0)					| a0: log_pal_sums+count*2
+	addq.w	#1,log_pal_count
+	lsl.w	#8,d3
+	add.l	d3,d3					| 512 bytes per slot
 	lea		log_palettes,a1
-	add.w	d0,a1
+	add.l	d3,a1
 	lea		log_pal_current,a0
 	move.w	#256/2-1,d0
 3:
@@ -1146,6 +1231,9 @@ misc_options:
 	.long	WHDLTAG_CUSTOM3_GET
 nb_players_option:
 	.long	0
+	.long	WHDLTAG_CUSTOM4_GET
+start_level_option:
+	.long	0
 	.long	0
 _resload:
 	.long	0
@@ -1179,6 +1267,10 @@ ntsc_flag:
 frameskip:
 	.byte	0
 cheat_keys_flag:
+	.byte	0
+cheat_used:
+	.byte	0
+no_first_time_messages:
 	.byte	0
 pause_flag:
 	.byte	0
@@ -1230,13 +1322,11 @@ log_palettes:
 	.skip	LOG_NB_PALETTES*512
 log_pal_current:
 	.skip	512
+log_pal_sums:
+	.skip	LOG_NB_PALETTES*2
 log_mo_count:
 	.skip	2
 log_pal_count:
-	.skip	2
-log_pal_next:
-	.skip	2
-log_pal_last:
 	.skip	2
 log_pal_timer:
 	.skip	2
