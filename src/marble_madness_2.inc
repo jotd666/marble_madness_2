@@ -66,6 +66,13 @@ IO_JSA_COMMAND = 0x40
 IO_EEPROM = 0x1000		| 0x601000-0x601FFF, bytes at odd addresses
 
 * work RAM variables (offsets from RAM_START)
+* level number (word, 0x7FB776): 0 = practice. Indexes the playfield
+* descriptor table at 0x12960 (26 bytes per level)
+LEVEL_NUMBER_OFFSET = 0x3776
+* graphics contexts (one set of graphics + palette mapping each)
+CTX_SCREENS = 0			| static screens: title, high scores, credits...
+CTX_LEVEL_0 = 1			| level n: CTX_LEVEL_0+n (17 levels: 0-16)
+NB_CONTEXTS = CTX_LEVEL_0+17
 JSA_STATE_OFFSET = 0x031A	| 0x7F831A: coin state, response pointer (+6), count (+5)
 
 * JSA commands

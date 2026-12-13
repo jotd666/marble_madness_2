@@ -97,6 +97,7 @@ BIT_COIN2 = 1
 	.global		osd_sound_command
 	.global		osd_enable_interrupts
 	.global		osd_disable_interrupts
+	.global		osd_set_context
 
 	.text
 
@@ -163,7 +164,10 @@ demo_game:
 	* (vectors of the current VBR are preserved if VBR=0)
 	jbsr	load_program_rom
 
-	* graphics (converted by assets/amiga/convert_graphics.py)
+	* graphics of the static screens (converted by assets/amiga/convert_graphics.py)
+	* the other contexts are loaded by osd_set_context (game hooks)
+	moveq	#CTX_SCREENS,d0
+	move.w	d0,current_context
 	jbsr	load_graphics
 
 	jbsr	platform_init
@@ -254,7 +258,76 @@ load_program_rom:
 	clr.l	rom_base
 	rts
 
+*****************************************************************
+* graphics contexts
+*
+* each context (CTX_SCREENS: title, high scores...; CTX_LEVEL_0+n: level n)
+* has its own graphics and palette mapping (converted separately, so
+* the 64 colors are chosen for that context only):
+*   pf_tiles_XX.bin, mo_bobs_XX.bin, palette_reps_XX.bin (XX: context, hex)
+* osd_set_context is called by the game hooks (marble_madness_2.68k) when
+* the game sets up a new playfield, from the game main loop
+*****************************************************************
+
+* < D0.W: context. Preserves all registers
+osd_set_context:
+	cmp.w	current_context,d0
+	jne		0f
+	rts
+0:
+	movem.l	d0-d7/a0-a6,-(a7)
+	move.w	d0,d7
+	lea		_custom,a5
+	* the blitter job chain must be finished (the bob data is replaced),
+	* then no more interrupts until the new context is ready
+1:
+	tst.b	c_busy
+	jne		1b						| the blitter interrupt clears it
+	move.w	(intenar,a5),d6
+	move.w	#0x7FFF,(intena,a5)
+	tst.b	c_busy					| a new chain could have started meanwhile
+	jeq		2f
+	or.w	#0x8000,d6
+	move.w	d6,(intena,a5)
+	jra		1b
+2:
+	move.w	d6,context_saved_intena
+3:
+	btst	#6,(dmaconr,a5)			| BBUSY (bit 14)
+	jne		3b
+	.ifne	OPT_ENABLE_LOGGING
+	* logs of the context we leave, then a clean slate for the new one
+	jbsr	dump_logs
+	jbsr	clear_logs
+	.endif
+	move.w	d7,current_context
+	move.w	d7,d0
+	jbsr	load_graphics
+	* all tiles & colors are redrawn, screens cleared
+	jbsr	init_renderer
+	lea		_custom,a5
+	move.w	context_saved_intena,d0
+	or.w	#0x8000,d0
+	move.w	d0,(intena,a5)
+	movem.l	(a7)+,d0-d7/a0-a6
+	rts
+
+* < D0.W: context
+* a context which hasn't been converted (no file) keeps the current graphics
+* (missing tiles/bobs are logged, so it can be converted afterwards)
 load_graphics:
+	movem.l	d0-d2/a0-a2,-(a7)
+	lea		pf_tiles_file,a0
+	jbsr	set_context_filename
+	move.l	_resload,a2
+	jsr		(resload_GetFileSizeDec,a2)
+	tst.l	d0
+	jne		0f
+	tst.l	pf_tile_numbers
+	jne		99f						| keeps the current graphics
+	BREAKPOINT	"no graphics for the first context (pf_tiles_00.bin)"
+	jra		quit_to_os
+0:
 	* playfield tiles (CPU drawn: any memory)
 	lea		pf_tiles_file,a0
 	lea		pf_tiles_buffer,a1
@@ -266,17 +339,59 @@ load_graphics:
 	move.l	a0,pf_tile_data
 
 	* motion objects (blitter drawn: chip memory)
+	move.w	current_context,d0
 	lea		mo_bobs_file,a0
+	jbsr	set_context_filename
 	lea		mo_bobs_buffer,a1
 	move.l	#MO_BOBS_BUFFER_SIZE,d0
 	jbsr	load_file
 	jbsr	relocate_mo_bobs
 
+	* palette mapping: arcade index of each Amiga color register
+	move.w	current_context,d0
 	lea		palette_reps_file,a0
+	jbsr	set_context_filename
 	lea		palette_reps,a1
 	move.l	#NB_COLORS,d0
 	jbsr	load_file
+99:
+	movem.l	(a7)+,d0-d2/a0-a2
 	rts
+
+* writes the context number (2 hex digits) in a file name ("xxx_XX.bin")
+* < D0.W: context, A0: file name (the 2 digits are the 6 last characters
+* before the terminating zero: "_XX.bin")
+* preserves A0
+set_context_filename:
+	movem.l	d0-d1/a0-a1,-(a7)
+	move.l	a0,a1
+0:
+	tst.b	(a1)+
+	jne		0b
+	subq.l	#7,a1					| on the first digit
+	moveq	#2,d1
+	jbsr	write_hex
+	movem.l	(a7)+,d0-d1/a0-a1
+	rts
+
+* < D0.W: value, D1.W: number of digits, A1: destination
+* > A1: after the digits
+write_hex:
+	movem.l	d0/d2,-(a7)
+	lea		(a1,d1.w),a1
+	move.l	a1,-(a7)
+	subq.w	#1,d1
+0:
+	moveq	#15,d2
+	and.w	d0,d2
+	move.b	hex_digits(pc,d2.w),-(a1)
+	lsr.w	#4,d0
+	dbf		d1,0b
+	move.l	(a7)+,a1
+	movem.l	(a7)+,d0/d2
+	rts
+hex_digits:
+	.ascii	"0123456789abcdef"
 
 * turns the offsets of mo_bobs.bin into absolute addresses, and
 * the 16384 "first variant" words into variant addresses (16384 longs)
@@ -361,7 +476,8 @@ platform_init:
 	.else
     move.w #0x200+BORDERBLANK+((NB_PLAYFIELD_PLANES&7)<<12)+((NB_PLAYFIELD_PLANES>>3)<<4),(bplcon0,a5)
 	.endif
-    move.w #0x0224,(bplcon2,a5)     | bit 9 = KILLEHB
+	* bit 9: KILLEHB, else with 6 planes colors 32-63 are half-brite copies of 0-31
+    move.w #0x0224,(bplcon2,a5)
     move.w #0x0C00+(BORDERBLANK<<5),(bplcon3,a5)
 	move.w	#0x0011,(bplcon4,a5)
 	clr.w	(bplcon1,a5)
@@ -508,6 +624,14 @@ level3_vbl:
 	move.l	d0,joypad_2_state
 
 	jbsr	update_inputs
+	.ifne	OPT_ENABLE_LOGGING
+	* dump request from the debugger (or the test bench)
+	tst.b	log_dump_request
+	jeq		0f
+	clr.b	log_dump_request
+	jbsr	dump_logs
+0:
+	.endif
 
 	* ack vbl twice (040/pistorm bug)
 	move.w	#0x20,(intreq,a5)
@@ -564,6 +688,9 @@ game_frame_interrupt:
 	jbsr	mm2_jsa_irq
 0:
 	jbsr	mm2_frame_irq
+	.ifne	OPT_ENABLE_LOGGING
+	jbsr	log_palette
+	.endif
 	rts
 
 * just in case some hardware calls nmi
@@ -710,10 +837,25 @@ handle_keyboard:
 	jne		0f
 	not.b	pause_flag
 0:
+	.ifne	OPT_ENABLE_LOGGING
+	cmp.b	#0x22,d0		| "D" key: dump the logs of the current context
+	jne		0f
+	jbsr	dump_logs
+0:
+	.endif
 	cmp.b	_keyexit,d0
 	jne		2f
 	jra		quit_to_os
 2:
+	.ifndef	RELEASE
+	tst.l	_resload
+	jeq		0f
+	cmp.b	#0x58,d0
+	jne		0f
+	* crash game so we can restart (whdload)
+	ILLEGAL
+0:
+	.endif
 	* handshake
 	BSET	#0x06,0x1E01(A5)
 	moveq	#2,d0
@@ -743,6 +885,172 @@ beamdelay:
 	move.w	(a7)+,d0
 	dbf		d0,0b
 	rts
+
+	.ifne	OPT_ENABLE_LOGGING
+*****************************************************************
+* graphics logging (per context), used by the graphics conversion
+* (assets/amiga/import_amiga_logs.py) to convert only what each context
+* needs. Dumped when leaving a context and with the "D" key, as
+*   log_CC_NNN_t: 16384 bytes, playfield tile codes (bit 0: drawn, bit 1:
+*                 drawn flipped)
+*   log_CC_NNN_m: motion objects, LOG_MO_HASH_SIZE longs (0: free), key:
+*                 0x80000000+code<<16+w<<12+h<<8+(color&7)<<4+hflip
+*   log_CC_NNN_p: palettes seen (256 words IRGB each, only when changed)
+* (CC: context, NNN: dump number)
+*****************************************************************
+LOG_MO_HASH_SIZE = 4096
+LOG_NB_PALETTES = 64
+LOG_PALETTE_EVERY = 16		| frames
+
+dump_logs:
+	movem.l	d0-d1/a0-a2,-(a7)
+	move.l	_resload,a2
+	lea		log_tiles_file,a0
+	jbsr	set_log_filename
+	lea		log_tiles,a1
+	move.l	#0x4000,d0
+	jsr		(resload_SaveFile,a2)
+	lea		log_mos_file,a0
+	jbsr	set_log_filename
+	lea		log_mos,a1
+	move.l	#LOG_MO_HASH_SIZE*4,d0
+	jsr		(resload_SaveFile,a2)
+	moveq	#0,d0
+	move.w	log_pal_count,d0
+	jeq		0f
+	lsl.l	#8,d0
+	add.l	d0,d0					| 512 bytes per palette
+	lea		log_palettes_file,a0
+	jbsr	set_log_filename
+	lea		log_palettes,a1
+	jsr		(resload_SaveFile,a2)
+0:
+	addq.w	#1,log_dump_count
+	movem.l	(a7)+,d0-d1/a0-a2
+	rts
+
+* "log_CC_NNN_x" < A0: name. Preserves A0
+set_log_filename:
+	movem.l	d0-d1/a1,-(a7)
+	lea		(4,a0),a1
+	move.w	current_context,d0
+	moveq	#2,d1
+	jbsr	write_hex
+	addq.l	#1,a1
+	move.w	log_dump_count,d0
+	moveq	#3,d1
+	jbsr	write_hex
+	movem.l	(a7)+,d0-d1/a1
+	rts
+
+clear_logs:
+	lea		log_tiles,a0
+	move.w	#0x4000/4-1,d0
+0:
+	clr.l	(a0)+
+	dbf		d0,0b
+	lea		log_mos,a0
+	move.w	#LOG_MO_HASH_SIZE-1,d0
+0:
+	clr.l	(a0)+
+	dbf		d0,0b
+	clr.w	log_mo_count
+	clr.w	log_pal_count
+	clr.w	log_pal_next
+	move.w	#-1,log_pal_last		| first palette always differs
+	rts
+
+* < D1.W: tile word (bit 15: hflip). Trashes D0/D2/A0
+log_tile:
+	move.w	d1,d0
+	and.w	#0x3FFF,d0
+	lea		log_tiles,a0
+	moveq	#1,d2
+	tst.w	d1
+	jpl		0f
+	moveq	#2,d2
+0:
+	or.b	d2,(a0,d0.w)
+	rts
+
+* < D7.L: key (bit 31 set). Trashes D5/D6/A5
+log_mo_key:
+	move.l	d7,d6
+	swap	d6
+	eor.w	d7,d6
+	lsr.w	#3,d6
+	eor.w	d7,d6
+	and.w	#LOG_MO_HASH_SIZE-1,d6
+	lea		log_mos,a5
+0:
+	move.w	d6,d5
+	add.w	d5,d5
+	add.w	d5,d5
+	move.l	(a5,d5.w),d5
+	jeq		1f
+	cmp.l	d7,d5
+	jeq		2f
+	addq.w	#1,d6
+	and.w	#LOG_MO_HASH_SIZE-1,d6
+	jra		0b
+1:
+	cmp.w	#LOG_MO_HASH_SIZE*3/4,log_mo_count
+	jcc		2f						| (almost) full: ignore
+	addq.w	#1,log_mo_count
+	add.w	d6,d6
+	add.w	d6,d6
+	move.l	d7,(a5,d6.w)
+2:
+	rts
+
+* every LOG_PALETTE_EVERY frames: stores the arcade palette if it changed
+log_palette:
+	addq.w	#1,log_pal_timer
+	cmp.w	#LOG_PALETTE_EVERY,log_pal_timer
+	jcs		9f
+	clr.w	log_pal_timer
+	* pack the palette (one byte per word, MOVEP layout) in log_pal_current
+	move.l	palette_base,a0
+	lea		log_pal_current,a1
+	move.w	#255,d0
+	moveq	#0,d2					| checksum
+0:
+	move.b	(a0),d1
+	lsl.w	#8,d1
+	move.b	(2,a0),d1
+	move.w	d1,(a1)+
+	add.w	d1,d2
+	rol.w	#1,d2
+	addq.l	#4,a0
+	dbf		d0,0b
+	cmp.w	log_pal_last,d2
+	jeq		9f						| unchanged (checksum)
+	move.w	d2,log_pal_last
+	* store in the next slot (oldest overwritten when full)
+	move.w	log_pal_next,d0
+	move.w	d0,d1
+	addq.w	#1,d1
+	cmp.w	#LOG_NB_PALETTES,d1
+	jcs		1f
+	moveq	#0,d1
+1:
+	move.w	d1,log_pal_next
+	cmp.w	#LOG_NB_PALETTES,log_pal_count
+	jcc		2f
+	addq.w	#1,log_pal_count
+2:
+	lsl.w	#8,d0
+	add.w	d0,d0					| 512 bytes per slot (64 slots: fits in .w)
+	lea		log_palettes,a1
+	add.w	d0,a1
+	lea		log_pal_current,a0
+	move.w	#256/2-1,d0
+3:
+	move.l	(a0)+,(a1)+
+	dbf		d0,3b
+9:
+	rts
+	.endif
 
 * < A0: filename
 * < A1: buffer
@@ -810,11 +1118,20 @@ rom1h:
 rom1l:
 	.asciz	"ROM1L.18E"
 pf_tiles_file:
-	.asciz	"pf_tiles.bin"
+	.asciz	"pf_tiles_00.bin"
 mo_bobs_file:
-	.asciz	"mo_bobs.bin"
+	.asciz	"mo_bobs_00.bin"
 palette_reps_file:
-	.asciz	"palette_reps.bin"
+	.asciz	"palette_reps_00.bin"
+	.ifne	OPT_ENABLE_LOGGING
+* log_CC_NNN_x: context, dump number, t(iles)/m(otion objects)/p(alettes)
+log_tiles_file:
+	.asciz	"log_00_000_t"
+log_mos_file:
+	.asciz	"log_00_000_m"
+log_palettes_file:
+	.asciz	"log_00_000_p"
+	.endif
 	.align	2
 _tag:
 	.long	WHDLTAG_MONITOR_GET
@@ -832,6 +1149,11 @@ nb_players_option:
 	.long	0
 _resload:
 	.long	0
+current_context:
+	.word	0xFFFF
+context_saved_intena:
+	.word	0
+	.align	2
 system_vbr:
 	.long	0
 io_base:
@@ -899,6 +1221,30 @@ ram_region:
 	.skip	REGION_RAM_SIZE+STACK_SIZE
 pf_tiles_buffer:
 	.skip	PF_TILES_BUFFER_SIZE
+	.ifne	OPT_ENABLE_LOGGING
+log_tiles:
+	.skip	0x4000
+log_mos:
+	.skip	LOG_MO_HASH_SIZE*4
+log_palettes:
+	.skip	LOG_NB_PALETTES*512
+log_pal_current:
+	.skip	512
+log_mo_count:
+	.skip	2
+log_pal_count:
+	.skip	2
+log_pal_next:
+	.skip	2
+log_pal_last:
+	.skip	2
+log_pal_timer:
+	.skip	2
+log_dump_count:
+	.skip	2
+log_dump_request:
+	.skip	2
+	.endif
 palette_reps:
 	.skip	NB_COLORS
 	.align	4

@@ -6,8 +6,10 @@ HIGH PRIORITY:
   Idea: 1-bit priority plane per ring line (built with the tiles, 8 bytes per tile), extra
   blit to compute mask AND NOT priority for low priority objects overlapping priority pixels
 - sound: map JSA commands to samples/modules (osd_sound_command)
-- on the edges the marble pic "rotates" (take screenshot)
-- log by context
+- implement start level cheat
+- cheat infinite time
+- insert coin with "fire" in attract/non-playing mode
+- option to get rid of tutorial text (press fire for turbo, etc..)
 
 MEDIUM PRIORITY:
 - SLIP bands: objects only visible in some bands should be clipped (text boxes)
@@ -19,4 +21,5 @@ MEDIUM PRIORITY:
 LOW PRIORITY:
 - ROM in fast memory (OPT_ROM_IN_FASTMEM, loader part not written): finish the ROM relocs
   per site (reloc_report.txt, harness -reloc -shadowrom, iterate_relocs.sh)
-- 128 colors option (convert_graphics.py 7 + palette_clusters.py 128)
+- 128 colors option (convert_graphics.py 7)
+

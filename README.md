@@ -71,15 +71,42 @@ each frame they read the shadow video memory like the VAD does:
   IRA disassembly. Manual patches/relocs in `tools/patches_manual.py`.
   `reloc_report.txt` lists the raw values in ROM range NOT relocated (only matters if the ROM
   is moved: fast memory option)
-- `tools/mame/log_usage.lua`: play in MAME, logs the graphics used (append the output to
-  `assets/amiga/used_graphics/`) + palette dumps
-- `assets/amiga/palette_clusters.py 64 dumpdirs... > palette_clusters_64.json`
-- `assets/amiga/convert_graphics.py 6` (or 7 for 128 colors: the program follows
-  `gfx_sizes.inc`): data/pf_tiles.bin, data/mo_bobs.bin, data/palette_reps.bin
+- graphics contexts: see below
+- `assets/amiga/convert_graphics.py [6|7] [contexts...]` (7 for 128 colors: the program follows
+  `gfx_sizes.inc`): data/pf_tiles_XX.bin, data/mo_bobs_XX.bin, data/palette_reps_XX.bin
+- `tools/mame/log_usage.lua`: older MAME logger (no contexts, kept for reference)
 - `tools/harness/` (Linux/mingw + m68k binutils): `mm2sim` runs the patch layer + ROM
   (modes `-ident`, `-romzero`, `-reloc -shadowrom`), `amigasim` runs the Amiga build.
   `cmpdumps.py`, `cmp_amiga.py`, `iterate_relocs.sh` (ROM reloc discovery for the fast
   memory option)
+
+## Graphics contexts (like Bad Dudes)
+
+Each context has its own graphics files and its own 64 color mapping, so memory stays low and
+the colors are chosen for what is on screen:
+
+- context 00: static screens (title, high scores, "high rollers", credits...)
+- context 01+n: level n (01 = practice, level number = word at 0x7FB776, 0-16)
+
+The game hooks (`marble_madness_2.68k`, patches in `tools/patches_manual.py`) replace JSRs of the
+playfield setup routines: level setup (0x48D2A), attract demo (0x40750), static screen pictures
+(0x40668, 0x406B6, 0x40780, 0x48CA8, 0x4F306). They run in the game main loop and call
+`osd_set_context` (amiga.68k): waits for the blitter chain, interrupts off, loads the 3 files,
+re-inits the renderer (all tiles and colors redrawn). A context without files keeps the current
+graphics (only 00 is mandatory).
+
+Logging (non-RELEASE builds): tiles, motion objects and palettes of the current context are
+logged. They are dumped as `log_CC_NNN_t/m/p` (CC context, NNN dump number) in the data dir
+when the game leaves a context, and with the "D" key (or `log_dump_request` set to 1 from the
+debugger). Then:
+
+    cd assets/amiga
+    python3 import_amiga_logs.py ../../data --delete   # merges into used_graphics/ctx_CC/
+    python3 convert_graphics.py                        # all contexts found in used_graphics/
+
+`used_graphics/ctx_CC/used.txt` (PF/MO lines) and `palettes.bin` accumulate over sessions.
+`used_graphics/common/*.txt` is added to every context (digits 6-9...). `used_graphics/legacy/`:
+old logs without context, not used.
 
 ## ROM in fast memory (not finished)
 

@@ -38,3 +38,12 @@ add_pss(0x078a6, "sound_command_hook", fill=0)
 add_p(0x079ac, "game_fatal_error", "TRAP #0, STOP, RESET")
 add_p(0x1023c, "game_soft_reset", "reads reset vectors & jumps")
 add_p(0x00772, "game_soft_reset", "service mode exit: reads reset vectors & jumps")
+
+###########################################
+# graphics contexts (see marble_madness_2.68k): JSR xxx.L replaced by
+# a hook that loads the context graphics then jumps to xxx
+###########################################
+add_ps(0x48d2a, "level_setup_hook", "level setup: JSR $4FF76")
+add_ps(0x40750, "demo_setup_hook", "attract demo: JSR $4EB46 (SetupPFDemo)")
+for o in (0x40668, 0x406b6, 0x40780, 0x48ca8, 0x4f306):
+    add_ps(o, "static_screen_hook", "static screen: JSR $4261A")

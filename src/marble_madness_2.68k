@@ -280,6 +280,59 @@ sound_command_hook:
 	move.l	(a7)+,a0
 	jra		osd_sound_command
 
+*****************************************************************
+* graphics contexts: each level (and the static screens) has its own
+* graphics and palette mapping, loaded by osd_set_context when the game
+* sets up a new playfield. Each hook replaces a JSR xxx.L of the game,
+* switches context, then jumps to the original routine (the caller's
+* return address is still on the stack)
+*****************************************************************
+
+* level setup (0x48D16): replaces JSR $4FF76 at 0x48D2A
+* the level number (0x7FB776) is set by the caller
+level_setup_hook:
+	movem.l	d0-d1/a0-a1,-(a7)
+	move.l	ram_region_bases+REGION_RAM*4,a0
+	moveq	#0,d0
+	move.w	(LEVEL_NUMBER_OFFSET,a0),d0
+	jbsr	set_level_context
+	movem.l	(a7)+,d0-d1/a0-a1
+	ROM_JUMP	0x4FF76
+
+* attract mode demo: replaces JSR $4EB46 (SetupPFDemo) at 0x40750
+* first argument: demo descriptor, level number at +8 (copied to 0x7FB776
+* by SetupPFDemo)
+demo_setup_hook:
+	movem.l	d0-d1/a0-a1,-(a7)
+	move.l	(16+4,a7),a0			| first argument (above our saved registers)
+	moveq	#0,d0
+	move.w	(8,a0),d0
+	jbsr	set_level_context
+	movem.l	(a7)+,d0-d1/a0-a1
+	ROM_JUMP	0x4EB46
+
+* static screens (title, high scores...): replaces the JSR $4261A
+* (draws a whole playfield picture) at 0x40668, 0x406B6, 0x40780,
+* 0x48CA8 and 0x4F306
+static_screen_hook:
+	movem.l	d0-d1/a0-a1,-(a7)
+	moveq	#CTX_SCREENS,d0
+	jbsr	osd_set_context
+	movem.l	(a7)+,d0-d1/a0-a1
+	ROM_JUMP	0x4261A
+
+* < D0.L: level number
+set_level_context:
+	cmp.w	#NB_CONTEXTS-CTX_LEVEL_0,d0
+	jcs		0f
+	.ifndef	RELEASE
+	BREAKPOINT	"level number out of range (D0)"
+	.endif
+	moveq	#0,d0
+0:
+	addq.w	#CTX_LEVEL_0,d0
+	jra		osd_set_context
+
 * TRAP #0 + STOP + RESET: fatal error, (4,A7): error code/message
 game_fatal_error:
 	move.l	(4,a7),d0

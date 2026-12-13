@@ -79,6 +79,7 @@ static void cwrite16(uint32_t a, uint16_t v)
 {
 	int r = (a & 0x1FE);
 	custom[r >> 1] = v;
+	if (r == 0x100 && getenv("TRACE_CON0")) fprintf(stderr, "bplcon0 <- %04x pc %08x frame %d line %d\n", v, m68k_get_reg(NULL, M68K_REG_PPC), frame, line);
 	switch (r) {
 	case 0x096: if (v & 0x8000) dmacon |= v & 0x7FFF; else dmacon &= ~v; break;
 	case 0x09A: if (v & 0x8000) intena |= v & 0x7FFF; else intena &= ~v; update_irq(); break;
@@ -200,6 +201,9 @@ void m68k_write_memory_32(unsigned int a, unsigned int v) { wr(a, v, 4); }
 
 void instr_hook(unsigned int pc) { last_pcs[lpi++ & 31] = pc; }
 
+static const char *savedir = NULL;
+static struct { long frame; const char *sym; int value; uint32_t addr; } pokes[64];
+static int npokes = 0;
 /* files */
 static long load_file(const char *name, uint8_t *dest, long max)
 {
@@ -241,6 +245,16 @@ int illegal_handler(int opcode)
 			int ok; uint8_t *p = ptr(a1, &ok);
 			long n = load_file(cstr(a0), p, 0x400000);
 			m68k_set_reg(M68K_REG_D0, n); m68k_set_reg(M68K_REG_D1, 0); break; }
+		case 12: { /* SaveFile: D0 size, A0 name, A1 buffer */
+			uint32_t size = m68k_get_reg(NULL, M68K_REG_D0);
+			char fn[600];
+			snprintf(fn, sizeof(fn), "%s/%s", savedir ? savedir : datadir, cstr(a0));
+			FILE *o = fopen(fn, "wb");
+			for (uint32_t i = 0; o && i < size; i++) fputc(rd(a1 + i, 1), o);
+			if (o) fclose(o);
+			printf("frame %ld: saved %s (%u bytes)\n", frame, fn, size);
+			m68k_set_reg(M68K_REG_D0, -1);
+			break; }
 		case 32: break;	/* FlushCache */
 		case 52: { /* Control: tags */
 			uint32_t t = a0;
@@ -290,6 +304,7 @@ static void color_write(int idx, uint16_t v)
 
 static void copper_line(int l)
 {
+	if ((dmacon & 0x280) != 0x280) return;	/* DMAEN + COPEN */
 	while (!cop_done) {
 		if (cop_wait_v >= 0) {
 			int target = cop_wait_v + (cop_wait_end ? 1 : 0);
@@ -307,7 +322,7 @@ static void copper_line(int l)
 				int p = (r - 0xE0) >> 2;
 				bplpt[p] = ((uint32_t)custom[(0xE0 >> 1) + 2 * p] << 16) | custom[(0xE2 >> 1) + 2 * p];
 			} else if (r == 0x1FE) ;
-			else cwrite16(0xDFF000 + r, w2);
+			else { if (r == 0x100 && getenv("TRACE_CON0")) fprintf(stderr, "copper @%08x\n", cop_pc - 4); cwrite16(0xDFF000 + r, w2); }
 		} else if (!(w2 & 1)) {
 			/* WAIT: vertical position (8 bits, after line 255: lines 256+) */
 			int v = w1 >> 8, hpos = w1 & 0xFE;
@@ -328,6 +343,10 @@ int main(int argc, char **argv)
 		if (!strcmp(argv[i], "-frames")) nb_frames = atol(argv[++i]);
 		else if (!strcmp(argv[i], "-save")) save_every = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-out")) outdir = argv[++i];
+		else if (!strcmp(argv[i], "-savedir")) savedir = argv[++i];
+		else if (!strcmp(argv[i], "-poke") && npokes < 64) {
+			pokes[npokes].frame = atol(argv[++i]); pokes[npokes].sym = argv[++i];
+			pokes[npokes].value = strtol(argv[++i], NULL, 0); npokes++; }
 	}
 	chip = calloc(CHIP_SIZE, 1);
 	fast = calloc(FAST_SIZE, 1);
@@ -349,6 +368,7 @@ int main(int argc, char **argv)
 			if (!strcmp(n, "ram_region")) s_ram = v;
 			if (!strcmp(n, "nb_missing_bobs")) s_mb = v;
 			if (!strcmp(n, "nb_missing_tiles")) s_mt = v;
+			for (int k = 0; k < npokes; k++) if (!strcmp(n, pokes[k].sym)) pokes[k].addr = v;
 		}
 	}
 	fclose(f);
@@ -368,8 +388,11 @@ int main(int argc, char **argv)
 	for (frame = 0; frame < nb_frames && !stop_request; frame++) {
 		copper_start();
 		/* scripted inputs: coin, start (key "1"), then joystick right/down */
-		if (frame == 300 && coin1) wr(coin1, 10, 1);
-		if (kbd) {
+		if (getenv("TRACE_INTENA") && frame % 50 == 0) printf("frame %ld intena %04x dmacon %04x pc %08x sr %04x\n", frame, intena, dmacon, m68k_get_reg(NULL, M68K_REG_PC), m68k_get_reg(NULL, M68K_REG_SR));
+		if (frame == 300 && coin1 && !getenv("NOPLAY")) wr(coin1, 10, 1);
+		for (int k = 0; k < npokes; k++)
+			if (pokes[k].frame == frame && pokes[k].addr) wr(pokes[k].addr, pokes[k].value, 1);
+		if (kbd && !getenv("NOPLAY")) {
 			wr(kbd + 1, (frame >= 400 && frame < 410) ? 0xFF : 0, 1);
 			wr(kbd + 0x4E, (frame > 500 && (frame / 60) % 2) ? 0xFF : 0, 1);
 			wr(kbd + 0x4D, (frame > 500 && (frame / 90) % 2) ? 0xFF : 0, 1);
@@ -386,6 +409,10 @@ int main(int argc, char **argv)
 						idx |= ((b >> (7 - (x & 7))) & 1) << p;
 					}
 					uint32_t c = pal[idx];
+					/* AGA: 6 planes, no HAM/DPF and KILLEHB (bplcon2 bit 9) clear -> Extra Half-Brite */
+					uint16_t con0 = custom[0x100 >> 1];
+					if (((con0 >> 12) & 7) == 6 && !(con0 & 0x0C10) && !(custom[0x104 >> 1] & 0x200) && (idx & 32))
+						c = (pal[idx & 31] >> 1) & 0x7F7F7F;
 					img[y][x][0] = c >> 16; img[y][x][1] = c >> 8; img[y][x][2] = c;
 				}
 				for (int p = 0; p < 6; p++)

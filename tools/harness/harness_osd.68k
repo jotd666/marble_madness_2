@@ -70,6 +70,11 @@ osd_install_trap:
 	move.l	(a7)+,d0
 	rts
 * < D0: command
+* graphics contexts: nothing to load in the harness
+	.global	osd_set_context
+osd_set_context:
+	rts
+
 osd_sound_command:
 	move.w	#HC_SOUND,HOSTCALL
 	rts

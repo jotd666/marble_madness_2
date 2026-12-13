@@ -173,6 +173,9 @@ void your_instruction_hook_function(unsigned int pc)
 	if (trace_file && frame == trace_frame)
 		fprintf(trace_file, "%05x %08x %08x %08x\n", game_offset(pc), m68k_get_reg(NULL, M68K_REG_D0), m68k_get_reg(NULL, M68K_REG_D1), m68k_get_reg(NULL, M68K_REG_D2));
 	if (is_game_pc(pc)) {
+		uint32_t go = game_offset(pc);
+		if (getenv("HOOKTRACE") && (go == 0x48d2a || go == 0x40750 || go == 0x40668 || go == 0x406b6 || go == 0x40780 || go == 0x48ca8 || go == 0x4f306))
+			printf("frame %ld hook %05x SR %04x A7 %08x\n", frame, go, m68k_get_reg(NULL, M68K_REG_SR), m68k_get_reg(NULL, M68K_REG_A7));
 		game_instr++;
 		if (game_instr == next_irq) {
 			m68k_set_irq(3);

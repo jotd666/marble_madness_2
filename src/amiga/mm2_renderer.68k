@@ -522,6 +522,9 @@ update_playfield:
 * < D1: tile word, D5: amiga byte column, D6: row (0-63)
 * trashes: D0-D7/A0-A4
 draw_tile:
+	.ifne	OPT_ENABLE_LOGGING
+	jbsr	log_tile
+	.endif
 	move.w	d6,d0
 	lsl.w	#3,d0				| line
 	lsl.w	#2,d0
@@ -768,6 +771,26 @@ build_one_bob:
 	jpl		0f
 	addq.b	#1,d4				| flip
 0:
+	.ifne	OPT_ENABLE_LOGGING
+	* key: 0x80000000+code<<16+w<<12+h<<8+color<<4+flip
+	move.w	d1,d7
+	and.w	#0x3FFF,d7
+	or.w	#0x8000,d7
+	swap	d7
+	move.l	d4,d6
+	swap	d6					| w<<8+h
+	lsl.b	#4,d6
+	lsr.w	#4,d6
+	lsl.w	#8,d6				| w<<12+h<<8
+	move.w	d4,d5
+	lsr.w	#4,d5				| color<<4
+	or.w	d5,d6
+	move.b	d4,d5
+	and.w	#1,d5
+	or.w	d5,d6
+	move.w	d6,d7
+	jbsr	log_mo_key
+	.endif
 	moveq	#0,d0
 	move.w	d1,d0
 	and.w	#0x3FFF,d0
@@ -872,10 +895,14 @@ build_bob_job:
 	add.w	d6,d1
 	sub.w	#PLANE_BYTES/2,d1		| words beyond the right edge
 	jle		3f
-	* right clipping: the last word is real data now
+	* right clipping: the last word is real data now. Its low "shift" bits
+	* are shifted out, and the blitter carries them into the first word of
+	* the next line (the shifter isn't reset at line start): masked out
 	sub.w	d1,d6
 	jle		99f
-	move.w	#-1,(JOB_FWM+2,a5)
+	moveq	#-1,d1
+	lsl.w	d3,d1		| d3 = shift
+	move.w	d1,(JOB_FWM+2,a5)
 3:
 	move.w	d0,a0					| first dest word
 	* modulos: A/B = bytes per row - 2n, C/D = ROW_STRIDE - 2n
