@@ -3,11 +3,6 @@ and how different they really are in the logged palettes
 
 usage: cluster_report.py CONTEXT [NB_PLANES]   (context in hex, ex: 01)
 reads used_graphics/ctx_XX/palettes.bin, used.txt (+ common), like convert_graphics.py
-
-cluster_report.py now also copies the marble sprites to the other players' colours,
-like the converter, so its counts match. If you ever see a leak again, it will
-show which entries were merged. Adding the culprit to DYNAMIC_INDEXES fixes it.
-
 """
 import os, sys, glob
 import numpy as np
@@ -60,5 +55,6 @@ for dmax, i, r, ndiff, w in rows:
 print("\nfree merges (same color in all the logged palettes; palette_cluster.DYNAMIC_INDEXES are never merged)")
 for dmax, i, r, ndiff, w in rows:
     if dmax < 1:
-        print("  %02x -> %02x  color %s  usage %d/%d" % (i, r, rgb(P[0, i]), U[i], U[r]))
+        b = int((P[:, i, :].sum(1)).argmax())		# brightest logged palette (the first ones are often faded to black)
+        print("  %02x -> %02x  color %s  usage %d/%d" % (i, r, rgb(P[b, i]), U[i], U[r]))
 print("(index 00-7f: playfield, 80-ff: motion objects, palette (i>>4)&7)")

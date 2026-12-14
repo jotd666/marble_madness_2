@@ -195,6 +195,8 @@ demo_game:
 	move.l	rom_base,a0
 	move.b	#0x60,(0x46958,a0)
 0:
+	* operator setting of the bonus time (test menu), from Custom5
+	jbsr	set_bonus_time
 
 	* graphics of the static screens (converted by assets/amiga/convert_graphics.py)
 	* the other contexts are loaded by osd_set_context (game hooks)
@@ -205,6 +207,71 @@ demo_game:
 	jbsr	platform_init
 
 	jmp		mm2_reset				| relocates, patches, jumps to the game
+
+*****************************************************************
+* bonus time ("time to finish", added before each round): WHDLoad Custom5
+* instead of the test menu. lb_413d6 reads it in one of 5 tables (17
+* rounds each: practice, 1-4, bonus 5, 6-9, bonus 10, 11-14, bonus 15,
+* king of the mountain) chosen by the operator setting (test menu: EEPROM
+* record 65 bits 0-2, factory default 2, table pointers at 0x128B4).
+* Same effect as the operator setting: the 8 pointers are set to the
+* chosen table (ROM offsets: done before mm2_reset relocates them)
+*****************************************************************
+TIME_TABLES = 0x1285A			| 5 tables, 18 bytes apart (17 + padding)
+TIME_TABLE_POINTERS = 0x128B4	| 8 pointers (settings 0-7, 4-7 identical)
+TIME_TABLE_SIZE = 17
+MAX_BONUS_TIME = 95				| multiple of 5: the counter goes by 5
+
+set_bonus_time:
+	move.l	bonus_time_option,d0
+	jeq		99f						| 0: arcade default, nothing to change
+	cmp.l	#NB_BONUS_TIME_OPTIONS,d0
+	jcc		99f
+	add.w	d0,d0
+	lea		bonus_time_settings,a0
+	moveq	#0,d1
+	move.b	(a0,d0.w),d1			| table 0-4
+	moveq	#0,d2
+	move.b	(1,a0,d0.w),d2			| extra seconds
+	mulu	#TIME_TABLE_SIZE+1,d1
+	add.l	#TIME_TABLES,d1
+	move.l	rom_base,a1
+	lea		(TIME_TABLE_POINTERS,a1),a0
+	moveq	#8-1,d0
+0:
+	move.l	d1,(a0)+
+	dbf		d0,0b
+	* extra seconds added to the chosen table
+	tst.w	d2
+	jeq		99f
+	lea		(a1,d1.l),a0
+	moveq	#TIME_TABLE_SIZE-1,d0
+1:
+	moveq	#0,d1
+	move.b	(a0),d1
+	add.w	d2,d1
+	cmp.w	#MAX_BONUS_TIME,d1
+	jls		2f
+	moveq	#MAX_BONUS_TIME,d1
+2:
+	move.b	d1,(a0)+
+	dbf		d0,1b
+99:
+	rts
+
+* Custom5 value => table (0: easiest, 2: arcade default, 4: hardest),
+* extra seconds. Slave: "C5:L:bonus time:arcade default,easiest,easy,
+* hard,hardest,easiest +10s,easiest +20s;"
+bonus_time_settings:
+	.byte	2,0						| 0: arcade default (operator setting 2)
+	.byte	0,0						| 1: easiest (setting 0)
+	.byte	1,0						| 2: easy (setting 1)
+	.byte	3,0						| 3: hard (setting 3)
+	.byte	4,0						| 4: hardest (settings 4-7)
+	.byte	0,10					| 5: easiest +10 seconds
+	.byte	0,20					| 6: easiest +20 seconds
+NB_BONUS_TIME_OPTIONS = (.-bonus_time_settings)/2
+	.align	2
 
 * under WHDLoad, the vectors are in the zero page: WHDLoad's own VBR
 * (write protected) forwards the interrupts to them. The 0x100 first bytes
@@ -1472,6 +1539,9 @@ nb_players_option:
 	.long	0
 	.long	WHDLTAG_CUSTOM4_GET
 start_level_option:
+	.long	0
+	.long	WHDLTAG_CUSTOM5_GET
+bonus_time_option:
 	.long	0
 	.long	0
 _resload:

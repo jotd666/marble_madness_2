@@ -1,8 +1,8 @@
 HIGH PRIORITY:
 - insert coin with "fire" in attract/non-playing mode
-- palette issues in Practice, Aerial, Icebox, Sandbox, Pinball (all 3)
-  Wierd Walls, Silly,
 - sfx sample rate higher?
+- 32 colors mode
+- identify the worst tunes and correct them
 
 MEDIUM PRIORITY:
 - SLIP bands: objects only visible in some bands should be clipped (text boxes)

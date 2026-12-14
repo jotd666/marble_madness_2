@@ -34,7 +34,7 @@ def convert():
 
     low_memory = False
 
-    hq_sample_rate = 4000  # if low_memory else 20000  #{"aga":18004,"ecs":12000,"ocs":11025}[mode]
+    hq_sample_rate = 6000  # if low_memory else 20000  #{"aga":18004,"ecs":12000,"ocs":11025}[mode]
     lq_sample_rate = hq_sample_rate//2 # if aga_mode else 8000
 
 

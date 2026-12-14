@@ -33,7 +33,6 @@ patchlist:
 	PL_PS	0x40750,demo_setup_hook	| attract demo: JSR $4EB46 (SetupPFDemo)
 	PL_PS	0x40780,static_screen_hook	| static screen: JSR $4261A
 	PL_PS	0x4873a,main_loop_hook	| game main loop: JSR $1008A
-	PL_PSS	0x4887e,start_game_hook,4	| game start: MOVE.W #3,(A3) / MOVE.W lb_1161c,(A2)
 	PL_PS	0x48ca8,static_screen_hook	| static screen: JSR $4261A
 	PL_PS	0x48d2a,level_setup_hook	| level setup: JSR $4FF76
 	PL_PS	0x48de0,race_frame_hook	| level skipper hook

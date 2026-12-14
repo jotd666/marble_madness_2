@@ -56,6 +56,7 @@ _config
 	dc.b	"C2:X:joystick in port 0 (player 2):3;"	
 	dc.b	"C3:L:players:2,3;"
 	dc.b	"C4:L:start levels:normal,set 1,set 2,set 3,king of the mountain;"
+	dc.b	"C5:L:bonus time:arcade default,easiest,easy,hard,hardest,easiest +10s,easiest +20s;"
 	dc.b	0
 
 	IFD BARFLY
@@ -63,7 +64,7 @@ _config
 	ENDC
 
 DECL_VERSION:MACRO
-	dc.b	"0.1"
+	dc.b	"1.0"
 	IFD BARFLY
 		dc.b	" "
 		INCBIN	"T:date"
