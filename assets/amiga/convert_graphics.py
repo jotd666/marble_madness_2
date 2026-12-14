@@ -45,7 +45,7 @@ import mm2hw
 import palette_cluster
 
 args = [a for a in sys.argv[1:]]
-NB_PLANES = int(args.pop(0)) if args and len(args[0]) == 1 else 7
+NB_PLANES = int(args.pop(0)) if args and len(args[0]) == 1 else 6
 NB_COLORS = 1 << NB_PLANES
 data_dir = os.path.join(this_dir, os.pardir, os.pardir, "data")
 used_dir = os.path.join(this_dir, "used_graphics")
@@ -215,7 +215,7 @@ for ctx in contexts:
     nb_player_mos = propagate_player_colors(mo_used)
     P = read_palettes(os.path.join(d, "palettes.bin"))
     U = usage_weights(pf_used, mo_used)
-    reps, mp, err = palette_cluster.cluster(U, P, NB_COLORS)
+    reps, mp, err = palette_cluster.cluster(U, P, NB_COLORS, palette_cluster.dynamic_indexes(ctx))
     json.dump(dict(nb_colors=NB_COLORS, representative=reps, mapping={str(k): v for k, v in sorted(mp.items())},
                    mean_sq_error=err, palettes=len(P), used=int((U > 0).sum())),
               open(os.path.join(d, "palette_clusters_%d.json" % NB_COLORS), "w"), indent=1)

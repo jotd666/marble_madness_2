@@ -10,8 +10,30 @@ RGB distance between the members and the representative's color
 import itertools
 import numpy as np
 
-def cluster(U, P, nb):
+# arcade palette indexes the game changes on its own while a context is shown
+# (found by tracing the palette writes of all the levels and the attract mode
+# in the test bench, then reading the writers):
+# - 0x38-0x3F: color cycling of every race (lb_4f6ae, table 0x13990, bonus
+#   levels: table 0x139D0)
+# - 0x44-0x47: bonus levels (lb_4f6ae, table 0x13A38)
+# - 0x83, 0x93, 0xA3: marble color pulse of each player (lb_4d8xx)
+# - 0xF1-0xFC: title screen animation (lb_4f81a), static screens context only
+# Everything else only changes when a whole palette is loaded (new screen or
+# level) and with the fades (all the entries scaled the same way): two such
+# indexes that are equal in the logged palettes stay equal. A dynamic index
+# merged with another one would drag it along (whites flashing with the
+# color cycling...), and the logs can't be trusted to show every state: they
+# always get a color register of their own.
+DYNAMIC_INDEXES = frozenset(list(range(0x38, 0x40)) + list(range(0x44, 0x48)) +
+                            [0x83, 0x93, 0xA3])
+DYNAMIC_INDEXES_SCREENS = DYNAMIC_INDEXES | frozenset(range(0xF1, 0xFD))
+
+def dynamic_indexes(ctx):
+    return DYNAMIC_INDEXES_SCREENS if ctx == 0 else DYNAMIC_INDEXES
+
+def cluster(U, P, nb, locked=DYNAMIC_INDEXES):
     """U: F x 256 usage weights (or 256: same for every palette), P: F x 256 x 3 RGB.
+    locked: indexes never merged with another one.
     returns (representatives (list, nb max), mapping {index: color}, mean squared error)"""
     P = np.asarray(P, np.float64)
     U = np.asarray(U, np.float64)
@@ -24,7 +46,12 @@ def cluster(U, P, nb):
     def cost(members, r):
         d = ((P[:, members, :] - P[:, [r], :]) ** 2).sum(2)
         return float((U[:, members] * d).sum())
+    nb_locked = len([i for i in used if i in locked])
+    if nb_locked >= nb:
+        raise ValueError("%d dynamic palette indexes used, only %d colors" % (nb_locked, nb))
     def best_merge(a, b):
+        if a in locked or b in locked:		# (a cluster is named after its first index)
+            return float("inf"), a
         m = clusters[a] + clusters[b]
         r = max(m, key=lambda i: total[i])
         return cost(m, r) - cost(clusters[a], rep[a]) - cost(clusters[b], rep[b]), r

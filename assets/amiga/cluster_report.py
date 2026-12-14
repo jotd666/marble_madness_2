@@ -3,6 +3,11 @@ and how different they really are in the logged palettes
 
 usage: cluster_report.py CONTEXT [NB_PLANES]   (context in hex, ex: 01)
 reads used_graphics/ctx_XX/palettes.bin, used.txt (+ common), like convert_graphics.py
+
+cluster_report.py now also copies the marble sprites to the other players' colours,
+like the converter, so its counts match. If you ever see a leak again, it will
+show which entries were merged. Adding the culprit to DYNAMIC_INDEXES fixes it.
+
 """
 import os, sys, glob
 import numpy as np
@@ -23,10 +28,11 @@ import palette_cluster
 
 d = os.path.join(g["used_dir"], "ctx_%02x" % ctx)
 pf_used, mo_used = g["read_used"](glob.glob(os.path.join(d, "*.txt")) + glob.glob(os.path.join(g["used_dir"], "common", "*.txt")))
+g["propagate_player_colors"](mo_used)
 P = g["read_palettes"](os.path.join(d, "palettes.bin"))
 U = g["usage_weights"](pf_used, mo_used)
 used = int((U > 0).sum())
-reps, mp, err = palette_cluster.cluster(U, P, 1 << nb_planes)
+reps, mp, err = palette_cluster.cluster(U, P, 1 << nb_planes, palette_cluster.dynamic_indexes(ctx))
 print("context %02x: %d palettes, %d used indexes, %d colors, rms error %.1f" % (ctx, len(P), used, 1 << nb_planes, err ** 0.5))
 if used <= (1 << nb_planes):
     print("fewer indexes than colors: no forced merge")
@@ -48,7 +54,11 @@ print("\nmerged indexes (worst first): index -> representative, max RGB distance
       "palettes where they differ (dist>24) / total, colors in the worst palette, usage")
 for dmax, i, r, ndiff, w in rows:
     if dmax < 1:
-        break
+        continue
     print("  %02x -> %02x  dist %5.1f  differ in %3d/%d  %s vs %s  usage %d/%d" % (
         i, r, dmax, ndiff, len(P), rgb(P[w, i]), rgb(P[w, r]), U[i], U[r]))
+print("\nfree merges (same color in all the logged palettes; palette_cluster.DYNAMIC_INDEXES are never merged)")
+for dmax, i, r, ndiff, w in rows:
+    if dmax < 1:
+        print("  %02x -> %02x  color %s  usage %d/%d" % (i, r, rgb(P[0, i]), U[i], U[r]))
 print("(index 00-7f: playfield, 80-ff: motion objects, palette (i>>4)&7)")
