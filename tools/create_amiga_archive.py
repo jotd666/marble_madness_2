@@ -35,7 +35,8 @@ for file in ["readme.md",f"MarbleMadness2.slave"]:
     shutil.copy(progdir / file,outdir)
 
 
-#shutil.copy(progdir / "assets" / "amiga" / "RollingThunder_AGA.info",outdir)
+shutil.copy(progdir / "assets" / "amiga" / "MarbleMadness2.info",outdir)
+shutil.copy(progdir / "assets" / "amiga" / "MarbleMadness2Dual.info",outdir)
 
 
 
