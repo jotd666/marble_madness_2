@@ -93,6 +93,12 @@ Y_START = 0x2C+8
 BIT_COIN1 = 0
 BIT_COIN2 = 1
 
+* game state (word at 0x7FB744): negative when no game is played (attract
+* sequence -6..-1, attract demo race -3), 0 and up during a game
+GAME_STATE_OFFSET = 0xB744-0x8000
+* start buttons are held that many frames
+START_PULSE_FRAMES = 8
+
 	.macro	COLOR0_FLASH	v
 	move.w	#(BORDERBLANK<<5),_custom+bplcon3
 	move.w	#\v,_custom+color
@@ -1084,6 +1090,32 @@ update_inputs:
 	move.l	joypad_1_state,d1
 	move.l	joypad_2_state,d2
 
+	* no game played: joystick 1 inserts coins & starts games (as soon as
+	* pressed): fire = coin, up = 1 player game, down = 2 player game
+	* (needs 2 credits). The game doesn't see joystick 1 meanwhile
+	move.l	joypad_1_previous,d3
+	move.l	d1,joypad_1_previous
+	move.l	ram_region_bases+REGION_RAM*4,a1
+	tst.w	(GAME_STATE_OFFSET,a1)
+	jpl		2f
+	not.l	d3
+	and.l	d1,d3					| newly pressed
+	btst	#JPB_BTN_RED,d3
+	jeq		0f
+	move.b	#10,coin1_requested
+0:
+	btst	#JPB_BTN_UP,d3
+	jeq		0f
+	move.b	#START_PULSE_FRAMES,start1_requested
+0:
+	btst	#JPB_BTN_DOWN,d3
+	jeq		0f
+	move.b	#START_PULSE_FRAMES,start1_requested
+	move.b	#START_PULSE_FRAMES,start2_requested
+0:
+	moveq	#0,d1
+2:
+
 
 	* buttons
 	move.w	#0xFFFF,d0
@@ -1096,6 +1128,11 @@ update_inputs:
 0:
 	bclr	#8,d0
 1:
+	tst.b	start1_requested
+	jeq		2f
+	subq.b	#1,start1_requested
+	bclr	#8,d0
+2:
 	move.w	d0,(IO_PORT_600000,a6)
 	move.w	#0xFFFF,d0
 	btst	#JPB_BTN_RED,d2
@@ -1105,6 +1142,11 @@ update_inputs:
 0:
 	bclr	#8,d0
 1:
+	tst.b	start2_requested
+	jeq		2f
+	subq.b	#1,start2_requested
+	bclr	#8,d0
+2:
 	move.w	d0,(IO_PORT_600002,a6)
 
 	* joysticks (keyboard arrows = player 1)
@@ -1565,6 +1607,8 @@ joypad_1_state:
 	.long	0
 joypad_2_state:
 	.long	0
+joypad_1_previous:
+	.long	0
 	.ifne	OPT_ENABLE_LOGGING
 last_sound_command:
 	.word	0
@@ -1605,6 +1649,10 @@ detect_controllers:
 coin1_requested:
 	.byte	0
 coin2_requested:
+	.byte	0
+start1_requested:
+	.byte	0
+start2_requested:
 	.byte	0
 coin_state:
 	.byte	0

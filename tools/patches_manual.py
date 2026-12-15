@@ -61,3 +61,6 @@ add_ps(0x4da92, "floor_attribute_hook", "object floor attribute read: garbage po
 add_nop(0x4da98, 2, "rest of MOVE.B (A0),D0")
 add_ps(0x4ea40, "parent_floor_hook_a1_a0", "child object: MOVE.L 16(A1),16(A0) (parent floor pointer, can be garbage)")
 add_ps(0x4eb30, "parent_floor_hook_a3_a2", "child object: MOVE.L 16(A3),16(A2) (parent floor pointer, can be garbage)")
+
+
+add_pss(0x4887e, "start_game_hook", fill=4, comment="game start: MOVE.W #3,(A3) / MOVE.W lb_1161c,(A2)")

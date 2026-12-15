@@ -1,8 +1,11 @@
 HIGH PRIORITY:
-- insert coin with "fire" in attract/non-playing mode
 - sfx sample rate higher?
+- reserved chip for tunes+gfx maybe it can be optimized by merging it?
 - 32 colors mode
+- create dist: colors fucked up!!
 - identify the worst tunes and correct them
+- ROM in fast memory (OPT_ROM_IN_FASTMEM, loader part not written): finish the ROM relocs
+  per site (reloc_report.txt, harness -reloc -shadowrom, iterate_relocs.sh)
 
 MEDIUM PRIORITY:
 - SLIP bands: objects only visible in some bands should be clipped (text boxes)
@@ -13,7 +16,5 @@ MEDIUM PRIORITY:
 - clean rebuild from clean repository
 
 LOW PRIORITY:
-- ROM in fast memory (OPT_ROM_IN_FASTMEM, loader part not written): finish the ROM relocs
-  per site (reloc_report.txt, harness -reloc -shadowrom, iterate_relocs.sh)
 - full screen tile redraws (transitions) are slow: spread over several frames?
 
