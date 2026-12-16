@@ -63,6 +63,7 @@ mm2_reset:
 	jbsr	apply_patchlist
 	.endif
 	jbsr	install_traps
+	jbsr	osd_rom_ready
 	jbsr	osd_flush_caches
 	* reset the 68000 way: the game sets its stack itself (relocated)
 	move.l	stack_top_address,a7

@@ -59,7 +59,7 @@ NB_PLAYFIELD_PLANES = GFX_NB_PLANES
 NB_COLORS = 1<<NB_PLAYFIELD_PLANES
 
 * music: biggest .mod (chip buffer)
-MAX_MODULE_SIZE = 0x30000
+MAX_MODULE_SIZE = 0x23000
 MUSIC_LOW_VOLUME = 32
 * JSA III commands (found by running the sound board program)
 JSA_CMD_STOP_ALL_2 = 0x01			| 0x00 and 0x01: everything off
@@ -67,10 +67,24 @@ JSA_CMD_MUSIC_VOLUME_NORMAL = 0x0A
 JSA_CMD_MUSIC_VOLUME_LOW = 0x0B
 JSA_CMD_MUSIC_FADE = 0x1C			| fades out in about 1 second
 
-* 0: ROM loaded at address 0 (default, no ROM relocation, works with
-*    chip memory only). 1: ROM in fast memory, relocated (needs complete
-*    ROM relocation tables: still being validated with the test harness)
-OPT_ROM_IN_FASTMEM = 0
+* 0: ROM loaded at address 0 (no ROM relocation, the only choice for a
+*    chip only build). 1: ROM in fast memory (rom_buffer), relocated by
+*    marble_madness_2.68k (rom_relocs, JSR/JMP xxxx.W trampolines in low
+*    memory). Needs 0x80000 more fast memory in the slave (0x180000 outside
+*    RELEASE: the ROM is 1MB aligned there, so the low bits of an address
+*    are the ROM offset of the disassembly)
+* outside RELEASE, the old ROM area in chip memory is read/write protected
+* and the ROM write protected (WHDLoad with MMU): a missing reloc or a
+* write to the ROM faults at once
+	.ifdef	RELEASE
+OPT_ROM_IN_FASTMEM = 0		| until the relocation tables are complete
+	.else
+OPT_ROM_IN_FASTMEM = 1
+	.endif
+ROM_SIZE = 0x80000
+* end of the low memory used by the JSR/JMP xxxx.W trampolines (targets up
+* to 0x79F4, pool at 0x8000), page aligned for the MMU
+LOW_MEMORY_TRAMPOLINES_END = 0x9000
 
 	.ifdef	RELEASE
 OPT_ENABLE_LOGGING = 0          | DO NOT CHANGE
@@ -116,6 +130,7 @@ START_PULSE_FRAMES = 8
 	.global		osd_disable_interrupts
 	.global		osd_set_context
 	.global		osd_main_loop
+	.global		osd_rom_ready
 	.global		_custom			| ptplayer
 
 	.text
@@ -310,6 +325,18 @@ init_ram_regions:
 
 * the 4 program ROMs: H at even addresses, L at odd addresses
 load_program_rom:
+	.ifne	OPT_ROM_IN_FASTMEM
+	lea		rom_buffer,a0
+	.ifndef	RELEASE
+	* 1MB aligned: the low bits of an address are the ROM offset
+	move.l	a0,d0
+	add.l	#0xFFFFF,d0
+	and.l	#0xFFF00000,d0
+	move.l	d0,a0
+	.endif
+	move.l	a0,rom_base
+	.else
+	clr.l	rom_base
 	* preserve the 256 first bytes (WHDLoad zero page vectors)
 	sub.l	a0,a0
 	lea		saved_vectors,a1
@@ -317,7 +344,8 @@ load_program_rom:
 1:
 	move.l	(a0)+,(a1)+
 	dbf		d0,1b
-0:
+	.endif
+
 	lea		rom_files,a3
 	moveq	#0,d6				| bank offset
 2:
@@ -326,7 +354,8 @@ load_program_rom:
 	lea		restore_buffer,a1	| temporary load buffer (chip, unused yet)
 	move.l	#0x20000,d0
 	jbsr	load_file
-	move.l	d6,a1
+	move.l	rom_base,a1
+	add.l	d6,a1
 	lea		restore_buffer,a0
 	move.l	#0x20000-1,d0
 3:
@@ -339,7 +368,8 @@ load_program_rom:
 	lea		restore_buffer,a1	| temporary load buffer (chip, unused yet)
 	move.l	#0x20000,d0
 	jbsr	load_file
-	move.l	d6,a1
+	move.l	rom_base,a1
+	add.l	d6,a1
 	addq.w	#1,a1
 	lea		restore_buffer,a0
 	move.l	#0x20000-1,d0
@@ -349,13 +379,23 @@ load_program_rom:
 	subq.l	#1,d0
 	jpl		3b
 	add.l	#0x40000,d6
-	cmp.l	#0x80000,d6
+	cmp.l	#ROM_SIZE,d6
 	jne		2b
 
+	.ifne	OPT_ROM_IN_FASTMEM
+	* the game reads through NULL pointers (level 6 has a NULL playfield
+	* column pointer: decoded from address 0, the 0x007F first word ends
+	* the column at once). On the arcade, address 0 is the ROM: its first
+	* long (initial SSP, unused once running) goes there too
+	move.l	rom_base,a0
+	move.l	(a0),0.W
+	.ifndef	RELEASE
+	jbsr	protect_old_rom_area
+	.endif
+	.else
 	* restore vectors, except the initial SSP (address 0, unused by the CPU
-	* once running): the game reads it as data through NULL pointers (level 6
-	* has a NULL playfield column pointer: decoded from address 0, the 0x007F
-	* first word ends the column at once)
+	* once running): the game reads it as data through NULL pointers (see
+	* above)
 	move.l	0.W,d1
 	sub.l	a0,a0
 	lea		saved_vectors,a1
@@ -364,7 +404,48 @@ load_program_rom:
 	move.l	(a1)+,(a0)+
 	dbf		d0,1b
 	move.l	d1,0.W
-	clr.l	rom_base
+	.endif
+	rts
+
+	.ifne	OPT_ROM_IN_FASTMEM
+	.ifndef	RELEASE
+* ROM in fast memory: a missing reloc reads, writes or jumps to the old ROM
+* address, in chip memory. The low memory of the JSR/JMP xxxx.W trampolines
+* is filled with ILLEGAL (relocate_game writes the trampolines over it: a
+* jump to a missing one stops there), the rest is protected (WHDLoad
+* needs an MMU, else nothing happens)
+protect_old_rom_area:
+	movem.l	d0-d1/a0-a2,-(a7)
+	lea		0x100.W,a0
+	move.w	#(LOW_MEMORY_TRAMPOLINES_END-0x100)/2-1,d0
+	move.w	#0x4AFC,d1				| ILLEGAL
+0:
+	move.w	d1,(a0)+
+	dbf		d0,0b
+	move.l	_resload,a2
+	lea		LOW_MEMORY_TRAMPOLINES_END,a0
+	move.l	#ROM_SIZE-LOW_MEMORY_TRAMPOLINES_END,d0
+	jsr		(resload_ProtectReadWrite,a2)
+	movem.l	(a7)+,d0-d1/a0-a2
+	rts
+	.endif
+	.endif
+
+* called by mm2_reset once the ROM is relocated & patched, just before
+* the game starts. Preserves all registers
+osd_rom_ready:
+	.ifne	OPT_ROM_IN_FASTMEM
+	.ifndef	RELEASE
+	* the game never writes in its ROM (and the arcade ignores it): a write
+	* there is a missing RAM reloc or a bug
+	movem.l	d0-d1/a0-a2,-(a7)
+	move.l	_resload,a2
+	move.l	rom_base,a0
+	move.l	#ROM_SIZE,d0
+	jsr		(resload_ProtectWrite,a2)
+	movem.l	(a7)+,d0-d1/a0-a2
+	.endif
+	.endif
 	rts
 
 *****************************************************************
@@ -1667,6 +1748,15 @@ jsa_coin_response_pending:
 	.align	4
 saved_vectors:
 	.skip	0x100
+	.ifne	OPT_ROM_IN_FASTMEM
+* program ROM (1MB aligned inside this buffer outside RELEASE)
+rom_buffer:
+	.ifdef	RELEASE
+	.skip	ROM_SIZE
+	.else
+	.skip	ROM_SIZE+0x100000
+	.endif
+	.endif
 keyboard_table:
 	.skip	0x100
 * arcade hardware/RAM regions

@@ -227,6 +227,7 @@ rom_relocs:
 	.long	0x0306a	| $000082a6 (raw)
 	.long	0x0307c	| $000082ac (raw)
 	.long	0x0308e	| $000082ae (raw)
+	.long	0x03274	| #$00008490 (raw)
 	.long	0x03282	| lb_08514
 	.long	0x0334a	| $000082b0 (raw)
 	.long	0x03394	| $000082b4 (raw)
@@ -234,6 +235,8 @@ rom_relocs:
 	.long	0x033b4	| $000082c0 (raw)
 	.long	0x0344a	| $0000843e (raw)
 	.long	0x03526	| $000082d6 (raw)
+	.long	0x03538	| #$000082d6 (raw)
+	.long	0x0353e	| #$000082fa (raw)
 	.long	0x035c0	| $000082fa (raw)
 	.long	0x035c8	| $000082d6 (raw)
 	.long	0x035e4	| lb_0842c+2
@@ -304,6 +307,7 @@ rom_relocs:
 	.long	0x052a2	| lb_0917c
 	.long	0x052a8	| lb_09166
 	.long	0x052ae	| lb_09172
+	.long	0x052b4	| #$00009152 (raw)
 	.long	0x0531a	| lb_09172
 	.long	0x05338	| lb_09150+2
 	.long	0x053dc	| $00008d90 (raw)
@@ -595,15 +599,19 @@ rom_relocs:
 	.long	0x0cd74	| lb_1085e
 	.long	0x0cd86	| lb_4ff76
 	.long	0x0cd9e	| lb_41c98
+	.long	0x0cdaa	| #$0000cc00 (raw)
 	.long	0x0cdca	| #$0000dcfa (raw)
 	.long	0x0ce06	| #lb_0a566
 	.long	0x0cf5e	| lb_117ee
 	.long	0x0cfac	| lb_4abbe
+	.long	0x0cfb6	| #$0000e98e (raw)
 	.long	0x0cfc6	| lb_41c98
 	.long	0x0cfce	| #lb_41c7a
 	.long	0x0d012	| #lb_41c7a
 	.long	0x0d020	| lb_4e5a8
 	.long	0x0d0da	| lb_49e20
+	.long	0x0d13a	| #$00052c00 (raw)
+	.long	0x0d142	| #$00052bdc (raw)
 	.long	0x0d14c	| lb_4c736
 	.long	0x0d158	| lb_4e5a8
 	.long	0x0d17a	| lb_49dea
@@ -615,11 +623,16 @@ rom_relocs:
 	.long	0x0d310	| lb_4a0a8
 	.long	0x0d32e	| lb_4e5a8
 	.long	0x0d352	| lb_4ff76
+	.long	0x0d390	| #$00052c86 (raw)
+	.long	0x0d39c	| #$00052d06 (raw)
 	.long	0x0d4de	| lb_515a8
 	.long	0x0d4ea	| lb_4e5a8
 	.long	0x0d516	| lb_49dea
 	.long	0x0d53a	| lb_4ff76
+	.long	0x0d542	| #$0000ab78 (raw)
 	.long	0x0d552	| lb_4ff76
+	.long	0x0d562	| #$0000ab60 (raw)
+	.long	0x0d56e	| #$0000ac08 (raw)
 	.long	0x0d57c	| lb_4e5a8
 	.long	0x0d58e	| #$0004c78c (raw)
 	.long	0x0d59a	| lb_46946
@@ -682,6 +695,8 @@ rom_relocs:
 	.long	0x0ddc0	| lb_13dca
 	.long	0x0dddc	| lb_13dca
 	.long	0x0df84	| lb_117ee
+	.long	0x0e00e	| #$000108f6 (raw)
+	.long	0x0e016	| #$000108fe (raw)
 	.long	0x0e028	| lb_4df9c
 	.long	0x0e032	| lb_530ce
 	.long	0x0e04c	| $00010906 (raw)
@@ -690,10 +705,16 @@ rom_relocs:
 	.long	0x0e07c	| $0001090e (raw)
 	.long	0x0e088	| lb_4df9c
 	.long	0x0e092	| lb_530ce
+	.long	0x0e0b0	| #$00010926 (raw)
+	.long	0x0e0b8	| #$0001092e (raw)
 	.long	0x0e0ca	| lb_4df9c
 	.long	0x0e0d4	| lb_530ce
+	.long	0x0e0f2	| #$00010936 (raw)
+	.long	0x0e0fa	| #$0001093e (raw)
 	.long	0x0e10c	| lb_4df9c
 	.long	0x0e116	| lb_530ce
+	.long	0x0e134	| #$00010916 (raw)
+	.long	0x0e13c	| #$0001091e (raw)
 	.long	0x0e14e	| lb_4df9c
 	.long	0x0e158	| lb_530ce
 	.long	0x0e260	| lb_51146
@@ -833,6 +854,7 @@ rom_relocs:
 	.long	0x10c74	| lb_13dca
 	.long	0x10c7c	| lb_1149c
 	.long	0x10cb6	| lb_4ff76
+	.long	0x10d18	| #$00010d34 (raw)
 	.long	0x10dce	| lb_41f90
 	.long	0x10e3e	| #lb_4d7a2
 	.long	0x10ec0	| lb_4ff76
@@ -913,6 +935,7 @@ rom_relocs:
 	.long	0x11ad2	| lb_4ff76
 	.long	0x11afa	| lb_41c98
 	.long	0x11b80	| lb_11c70
+	.long	0x11ba6	| #$0000af9c (raw)
 	.long	0x11bbe	| lb_11cb4
 	.long	0x11bca	| lb_11c9c
 	.long	0x11c3a	| lb_13e30
@@ -4776,12 +4799,16 @@ rom_relocs:
 	.long	0x400ec	| lb_1031a
 	.long	0x400fe	| lb_41c98
 	.long	0x40120	| lb_4cb0c
+	.long	0x401a2	| #$00052690 (raw)
+	.long	0x401aa	| #$00052638 (raw)
 	.long	0x401d4	| lb_4da4c
 	.long	0x401f0	| lb_41c98
 	.long	0x4021c	| lb_4c19c
 	.long	0x4026e	| lb_4a0a8
 	.long	0x4028e	| lb_4c19c
 	.long	0x40296	| lb_464b2
+	.long	0x402b0	| #$00052b8a (raw)
+	.long	0x402b8	| #$00052b38 (raw)
 	.long	0x402c2	| #lb_401e6
 	.long	0x402d0	| lb_41c98
 	.long	0x403ee	| lb_0e09e
@@ -4811,6 +4838,7 @@ rom_relocs:
 	.long	0x40670	| lb_4f60e
 	.long	0x40676	| lb_4f356
 	.long	0x4067c	| lb_50bbe
+	.long	0x406a4	| #$0001292c (raw)
 	.long	0x406b2	| $0005be6a (raw)
 	.long	0x406b8	| lb_4261a
 	.long	0x406d2	| lb_4f60e
@@ -4818,10 +4846,12 @@ rom_relocs:
 	.long	0x406de	| lb_4f3d0
 	.long	0x406ec	| lb_531e0
 	.long	0x406fe	| lb_531e0
+	.long	0x4070c	| #$00012946 (raw)
 	.long	0x4072a	| lb_56ffe+2
 	.long	0x4073e	| lb_57020
 	.long	0x40748	| lb_56ffe+2
 	.long	0x40752	| lb_4eb46
+	.long	0x4075e	| #$00012946 (raw)
 	.long	0x40772	| lb_10c8e
 	.long	0x4077c	| $0005c3cc (raw)
 	.long	0x40782	| lb_4261a
@@ -4841,12 +4871,15 @@ rom_relocs:
 	.long	0x409d8	| lb_10850
 	.long	0x409fa	| lb_405cc
 	.long	0x40a1c	| lb_46446
+	.long	0x40a28	| #$0000f1b8 (raw)
 	.long	0x40a40	| lb_10864
 	.long	0x40a4e	| lb_4ff76
 	.long	0x40a56	| lb_41c98
 	.long	0x40a5c	| #lb_40a66
 	.long	0x40a74	| lb_41c98
 	.long	0x40a82	| lb_4c19c
+	.long	0x40a94	| #$00010874 (raw)
+	.long	0x40a9c	| #$0001087c (raw)
 	.long	0x40aae	| lb_4df9c
 	.long	0x40afc	| lb_4d0d8
 	.long	0x40b0e	| lb_4c19c
@@ -4856,7 +4889,11 @@ rom_relocs:
 	.long	0x40c24	| lb_41c98
 	.long	0x40c3a	| lb_4c19c
 	.long	0x40c42	| lb_464b2
+	.long	0x40c9e	| #$0000eec0 (raw)
+	.long	0x40ca6	| #$0000ef00 (raw)
 	.long	0x40cb0	| #lb_40dde
+	.long	0x40d08	| #$0000ef6c (raw)
+	.long	0x40d10	| #$0000ef8c (raw)
 	.long	0x40db4	| lb_4c244
 	.long	0x40dc0	| lb_10884
 	.long	0x40dd2	| lb_41c98
@@ -4867,6 +4904,7 @@ rom_relocs:
 	.long	0x40eba	| lb_0de5e
 	.long	0x40ede	| lb_4a0a8
 	.long	0x40ef2	| lb_41c98
+	.long	0x40f12	| #$00040c0e (raw)
 	.long	0x40f36	| lb_13dca
 	.long	0x40f52	| lb_13dca
 	.long	0x40f78	| lb_4cb0c
@@ -4877,6 +4915,7 @@ rom_relocs:
 	.long	0x41046	| lb_10898
 	.long	0x41050	| lb_1089c
 	.long	0x41060	| #lb_4112e
+	.long	0x41066	| #$0005250c (raw)
 	.long	0x4107a	| lb_108a4
 	.long	0x410de	| lb_108ac+2
 	.long	0x41112	| lb_108a0
@@ -4901,6 +4940,7 @@ rom_relocs:
 	.long	0x41454	| #$000128d4 (raw)
 	.long	0x41514	| lb_4ee52
 	.long	0x4151e	| lb_4cb0c
+	.long	0x41526	| #$0004efaa (raw)
 	.long	0x41572	| lb_13dca
 	.long	0x4158e	| #lb_415b0
 	.long	0x4159a	| lb_12848
@@ -4916,6 +4956,8 @@ rom_relocs:
 	.long	0x41764	| lb_4cb0c
 	.long	0x4176c	| #lb_4180c
 	.long	0x417a0	| lb_11cf8
+	.long	0x417a6	| #$0000e430 (raw)
+	.long	0x417c2	| #$000418b0 (raw)
 	.long	0x417da	| lb_4d5c6
 	.long	0x41844	| lb_41f20
 	.long	0x4188e	| #$0004d5c6 (raw)
@@ -4945,10 +4987,13 @@ rom_relocs:
 	.long	0x41c4c	| lb_0de5e
 	.long	0x41c60	| lb_4a0a8
 	.long	0x41c8e	| lb_4cb98
+	.long	0x41cb0	| #$0000a000 (raw)
 	.long	0x41e36	| lb_4da4c
 	.long	0x41e50	| lb_4ff76
 	.long	0x41e8c	| lb_4c244
 	.long	0x4201e	| lb_46446
+	.long	0x42032	| #$00052c24 (raw)
+	.long	0x4203a	| #$00052ca4 (raw)
 	.long	0x42044	| #lb_42136
 	.long	0x42052	| lb_41c98
 	.long	0x42066	| lb_41c98
@@ -4957,6 +5002,8 @@ rom_relocs:
 	.long	0x4208e	| lb_41c98
 	.long	0x420ba	| lb_4010a
 	.long	0x420e2	| lb_46446
+	.long	0x420fc	| #$00052cce (raw)
+	.long	0x42104	| #$00052c4e (raw)
 	.long	0x42112	| lb_4ff76
 	.long	0x4211e	| #lb_4205c
 	.long	0x4212c	| lb_41c98
@@ -4965,6 +5012,8 @@ rom_relocs:
 	.long	0x4215a	| #lb_420c4
 	.long	0x42168	| lb_41c98
 	.long	0x42190	| #$0000e35c (raw)
+	.long	0x421a0	| #$0000c254 (raw)
+	.long	0x421a8	| #$0000c25c (raw)
 	.long	0x421b2	| #lb_420c4
 	.long	0x421be	| lb_4010a
 	.long	0x42206	| lb_4da4c
@@ -4974,6 +5023,8 @@ rom_relocs:
 	.long	0x42392	| lb_4cb0c
 	.long	0x423d2	| lb_4d94a
 	.long	0x423ec	| lb_4d9de
+	.long	0x42406	| #$0000f2b6 (raw)
+	.long	0x42410	| #$0000f27e (raw)
 	.long	0x4241e	| #lb_4243c
 	.long	0x42426	| lb_41c98
 	.long	0x4247a	| lb_41c98
@@ -4993,8 +5044,12 @@ rom_relocs:
 	.long	0x4297a	| lb_530ce
 	.long	0x429c4	| lb_13dca
 	.long	0x42a84	| lb_13dca
+	.long	0x42b42	| #$00010972 (raw)
+	.long	0x42b48	| #$00010976 (raw)
 	.long	0x42b64	| lb_1097a
 	.long	0x42b90	| #lb_0a566
+	.long	0x42baa	| #$00010966 (raw)
+	.long	0x42bb0	| #$00010968 (raw)
 	.long	0x42bcc	| lb_1096a
 	.long	0x42bf8	| #$0001096c (raw)
 	.long	0x42bfe	| #$0001096e (raw)
@@ -5031,9 +5086,11 @@ rom_relocs:
 	.long	0x43c06	| lb_52296
 	.long	0x43c10	| lb_51f7a
 	.long	0x43c4c	| lb_4aaf4
+	.long	0x43ca4	| #$0000a576 (raw)
 	.long	0x43df6	| lb_41ed6
 	.long	0x43e16	| lb_49f34
 	.long	0x43f08	| #$0000a55e (raw)
+	.long	0x43ffc	| #$0000a730 (raw)
 	.long	0x4406e	| #lb_0a566
 	.long	0x44076	| #$0000a7d8 (raw)
 	.long	0x44088	| lb_0a64e+2
@@ -5056,6 +5113,8 @@ rom_relocs:
 	.long	0x44b92	| lb_0b414
 	.long	0x44c7a	| #$00010ae6 (raw)
 	.long	0x44c8a	| lb_0a008
+	.long	0x44c90	| #$0000a010 (raw)
+	.long	0x44c96	| #$0000a000 (raw)
 	.long	0x44c9c	| lb_0a018
 	.long	0x44d96	| lb_4d5c6
 	.long	0x44da4	| lb_418b0
@@ -5069,6 +5128,7 @@ rom_relocs:
 	.long	0x4508c	| $0000a190 (raw)
 	.long	0x450fc	| $0000a198 (raw)
 	.long	0x45126	| lb_4d5c6
+	.long	0x45130	| #$0000a180 (raw)
 	.long	0x451ac	| lb_4d5c6
 	.long	0x451c8	| $0000a144 (raw)
 	.long	0x45276	| lb_10a1e
@@ -5081,6 +5141,8 @@ rom_relocs:
 	.long	0x4550a	| lb_10a7a
 	.long	0x4555e	| lb_10a7a
 	.long	0x455e4	| lb_11c70
+	.long	0x455f8	| #$0000a3da (raw)
+	.long	0x4560a	| #$0000a40c (raw)
 	.long	0x45616	| #$0000a402 (raw)
 	.long	0x4567a	| lb_14044
 	.long	0x45688	| #$0000a55e (raw)
@@ -5106,13 +5168,18 @@ rom_relocs:
 	.long	0x45f46	| lb_1097c+2
 	.long	0x45f80	| lb_109be
 	.long	0x45fc6	| lb_41c98
+	.long	0x45fd2	| #$0000f066 (raw)
 	.long	0x45fe8	| lb_41c98
 	.long	0x45ffe	| lb_4c19c
 	.long	0x46016	| lb_4ff76
 	.long	0x4601e	| lb_49d80
 	.long	0x4602c	| #lb_460ae
+	.long	0x4603c	| #$00052a5a (raw)
+	.long	0x46044	| #$00052ac8 (raw)
 	.long	0x46062	| lb_4c19c
 	.long	0x4606a	| lb_464b2
+	.long	0x46084	| #$00052996 (raw)
+	.long	0x4608c	| #$000529f8 (raw)
 	.long	0x46096	| #lb_45fdc
 	.long	0x460a4	| lb_41c98
 	.long	0x460ba	| lb_41c98
@@ -5139,14 +5206,18 @@ rom_relocs:
 	.long	0x46696	| lb_4cab4
 	.long	0x466a6	| #$00041c98 (raw)
 	.long	0x466b4	| #$0000e9d2 (raw)
+	.long	0x466be	| #$0000ea0a (raw)
 	.long	0x466d8	| lb_4dcd4
 	.long	0x46702	| lb_4da4c
 	.long	0x46722	| lb_41c98
 	.long	0x46736	| lb_4cb0c
+	.long	0x46750	| #$00046776 (raw)
 	.long	0x46798	| lb_13dca
 	.long	0x467e4	| lb_4cb0c
 	.long	0x467f8	| #lb_468c8
 	.long	0x46802	| lb_13dca
+	.long	0x46810	| #$00052496 (raw)
+	.long	0x46818	| #$00052420 (raw)
 	.long	0x4682c	| lb_13dca
 	.long	0x4688a	| lb_41c98
 	.long	0x46894	| lb_13dca
@@ -5159,6 +5230,7 @@ rom_relocs:
 	.long	0x469ae	| lb_41c98
 	.long	0x469ba	| lb_46446
 	.long	0x46a0c	| lb_49f34
+	.long	0x46a2a	| #$0005287a (raw)
 	.long	0x46a32	| #lb_46aba
 	.long	0x46aae	| lb_4c244
 	.long	0x46ae4	| lb_41c98
@@ -5169,7 +5241,9 @@ rom_relocs:
 	.long	0x46bbe	| lb_4a0a8
 	.long	0x46bd4	| lb_4da4c
 	.long	0x46bde	| lb_41c98
+	.long	0x46bf0	| #$0005285e (raw)
 	.long	0x46bf8	| #lb_469a2
+	.long	0x46c04	| #$00052838 (raw)
 	.long	0x46c1a	| lb_41c98
 	.long	0x46c3c	| lb_14044
 	.long	0x46dae	| lb_50d12
@@ -5178,9 +5252,12 @@ rom_relocs:
 	.long	0x46e44	| lb_4c19c
 	.long	0x46e54	| lb_464b2
 	.long	0x46e66	| lb_464b2
+	.long	0x46e88	| #$0000f12e (raw)
+	.long	0x46e92	| #$0000f0ec (raw)
 	.long	0x46ea2	| lb_41c98
 	.long	0x46ea8	| #lb_46eb4
 	.long	0x46ebe	| lb_41c98
+	.long	0x46eca	| #$0000f0e2 (raw)
 	.long	0x46eda	| lb_41c98
 	.long	0x46ee0	| #lb_46e24
 	.long	0x46ef2	| lb_4c19c
@@ -5190,12 +5267,17 @@ rom_relocs:
 	.long	0x46f80	| lb_46446
 	.long	0x46faa	| lb_4d94a
 	.long	0x46fc4	| lb_4d9de
+	.long	0x46fd2	| #$0000fb36 (raw)
 	.long	0x46fe2	| lb_41c98
 	.long	0x46ffa	| #$00041c98 (raw)
 	.long	0x47002	| #$0000e35c (raw)
 	.long	0x47014	| lb_14000
 	.long	0x4703e	| lb_13dca
 	.long	0x47056	| lb_52d24
+	.long	0x4705c	| #$00052d9a (raw)
+	.long	0x47062	| #$00052b38 (raw)
+	.long	0x47068	| #$00052b8a (raw)
+	.long	0x4706e	| #$00052996 (raw)
 	.long	0x4707e	| lb_4cb0c
 	.long	0x470c0	| lb_4d94a
 	.long	0x470e2	| lb_4d9de
@@ -5207,15 +5289,20 @@ rom_relocs:
 	.long	0x4732e	| #$0000eaf6 (raw)
 	.long	0x47336	| #$0000eb32 (raw)
 	.long	0x4736a	| #lb_4cbce
+	.long	0x47370	| #$0000f7d0 (raw)
+	.long	0x473a4	| #$0004f850 (raw)
 	.long	0x473ca	| lb_4f850
 	.long	0x473dc	| #lb_47fd8
+	.long	0x473fa	| #$0000f976 (raw)
 	.long	0x4740e	| #lb_4e43a
 	.long	0x47424	| lb_4da4c
 	.long	0x4742a	| lb_0f992
 	.long	0x4746a	| #lb_46f4c
+	.long	0x47470	| #$0000fb36 (raw)
 	.long	0x4749a	| #lb_4fc74
 	.long	0x474a0	| #$0000fa46 (raw)
 	.long	0x474da	| #lb_46394
+	.long	0x474e0	| #$0000fbd8 (raw)
 	.long	0x4750c	| #lb_419f0
 	.long	0x47522	| lb_4da4c
 	.long	0x47528	| lb_0fe44
@@ -5226,16 +5313,22 @@ rom_relocs:
 	.long	0x475ba	| lb_0fec4
 	.long	0x475e6	| lb_4cb98
 	.long	0x475f8	| #lb_426a8
+	.long	0x475fe	| #$0000ab70 (raw)
 	.long	0x47608	| #lb_426f8
 	.long	0x47616	| #$0000fc98 (raw)
 	.long	0x47620	| #$0000fd38 (raw)
 	.long	0x4765c	| #lb_51b96
+	.long	0x47662	| #$000526aa (raw)
 	.long	0x47690	| #lb_47ed2
+	.long	0x47696	| #$00052766 (raw)
 	.long	0x476c6	| #lb_469a2
+	.long	0x476cc	| #$0005285e (raw)
+	.long	0x47708	| #$0000cc00 (raw)
 	.long	0x4773e	| #$000515e8 (raw)
 	.long	0x4774c	| #$00012bd4 (raw)
 	.long	0x47754	| #$00012bfe (raw)
 	.long	0x47782	| #lb_46052
+	.long	0x47794	| #$000529f8 (raw)
 	.long	0x477c6	| #lb_4027e
 	.long	0x477e4	| #lb_42010
 	.long	0x4781e	| #lb_462ce
@@ -5251,15 +5344,25 @@ rom_relocs:
 	.long	0x4796a	| #lb_11a08
 	.long	0x47978	| #lb_11902
 	.long	0x4798e	| #lb_51d10
+	.long	0x47994	| #$0000f1f0 (raw)
 	.long	0x479be	| #lb_40a0e
+	.long	0x479c4	| #$0000f1b8 (raw)
 	.long	0x479dc	| #lb_4234a
 	.long	0x479ee	| #lb_48458
+	.long	0x479f4	| #$0000f336 (raw)
 	.long	0x47a20	| #lb_4e17e
+	.long	0x47a26	| #$0000f170 (raw)
 	.long	0x47a56	| #lb_46e24
+	.long	0x47a5c	| #$0000f0e2 (raw)
 	.long	0x47a80	| #lb_45fbc
+	.long	0x47a86	| #$0000f066 (raw)
+	.long	0x47ab8	| #$00040c0e (raw)
 	.long	0x47ade	| lb_40c0e
 	.long	0x47af0	| #lb_4809c
+	.long	0x47af6	| #$0000efac (raw)
+	.long	0x47b22	| #$0004e28a (raw)
 	.long	0x47b4e	| lb_4e28a
+	.long	0x47b60	| #$0004f92e (raw)
 	.long	0x47b86	| lb_4f92e
 	.long	0x47b98	| #lb_505c2
 	.long	0x47b9e	| #$00012eb4 (raw)
@@ -5269,10 +5372,12 @@ rom_relocs:
 	.long	0x47c30	| #lb_50370
 	.long	0x47c36	| #lb_0e354
 	.long	0x47c70	| #lb_512b8
+	.long	0x47c76	| #$0000ed7e (raw)
 	.long	0x47cd2	| #$0004c78c (raw)
 	.long	0x47ce8	| lb_1159e
 	.long	0x47d08	| #lb_4e702
 	.long	0x47d18	| #$0000e8ba (raw)
+	.long	0x47d44	| #$0000e8d6 (raw)
 	.long	0x47d7a	| lb_11592
 	.long	0x47d86	| #$0004c78c (raw)
 	.long	0x47dc0	| lb_1161a+1
@@ -5285,6 +5390,7 @@ rom_relocs:
 	.long	0x47eb0	| $00011526 (raw)
 	.long	0x47ee0	| lb_46446
 	.long	0x47eec	| #lb_47f0c
+	.long	0x47ef2	| #$00052766 (raw)
 	.long	0x47f02	| lb_41c98
 	.long	0x47f18	| lb_41c98
 	.long	0x47f24	| #lb_47ed2
@@ -5303,8 +5409,10 @@ rom_relocs:
 	.long	0x480b4	| lb_46446
 	.long	0x48112	| lb_49f34
 	.long	0x48132	| lb_4ff76
+	.long	0x4813e	| #$0000f004 (raw)
 	.long	0x48146	| #lb_48220
 	.long	0x481a6	| lb_4ff76
+	.long	0x481ae	| #$0000efac (raw)
 	.long	0x48214	| lb_4c244
 	.long	0x4824a	| lb_41c98
 	.long	0x48270	| lb_4da4c
@@ -5315,12 +5423,16 @@ rom_relocs:
 	.long	0x48350	| lb_4a0a8
 	.long	0x48364	| lb_41c98
 	.long	0x48384	| #lb_4809c
+	.long	0x4838a	| #$0000efac (raw)
 	.long	0x48452	| lb_4ff46
 	.long	0x4846e	| lb_41c98
 	.long	0x48484	| lb_4c19c
 	.long	0x4848c	| lb_464b2
 	.long	0x484e0	| lb_49f34
+	.long	0x48508	| #$0000f456 (raw)
+	.long	0x48512	| #$0000f496 (raw)
 	.long	0x4851a	| #lb_485f6
+	.long	0x4854e	| #$0000f336 (raw)
 	.long	0x485cc	| lb_4c244
 	.long	0x485d8	| lb_11606
 	.long	0x485ea	| lb_41c98
@@ -5328,6 +5440,7 @@ rom_relocs:
 	.long	0x48644	| lb_4da4c
 	.long	0x48674	| lb_50efe
 	.long	0x486ac	| #lb_48458
+	.long	0x486b8	| #$0000f336 (raw)
 	.long	0x486de	| lb_4c19c
 	.long	0x486e6	| lb_0de5e
 	.long	0x48706	| lb_4a1b2
@@ -5371,6 +5484,7 @@ rom_relocs:
 	.long	0x48c56	| lb_4ff46
 	.long	0x48c5e	| lb_46938
 	.long	0x48c90	| lb_4ff76
+	.long	0x48c96	| #$000128f8 (raw)
 	.long	0x48ca4	| $0005b16c (raw)
 	.long	0x48caa	| lb_4261a
 	.long	0x48cb0	| lb_4f60e
@@ -5463,6 +5577,7 @@ rom_relocs:
 	.long	0x49a8a	| lb_4da4c
 	.long	0x49a94	| lb_4f1cc
 	.long	0x49ac0	| lb_51f24
+	.long	0x49ae8	| #$0000a618 (raw)
 	.long	0x49b0e	| lb_4c19c
 	.long	0x49b2c	| lb_4d9de
 	.long	0x49b3c	| lb_4da4c
@@ -5479,6 +5594,8 @@ rom_relocs:
 	.long	0x49d26	| lb_41c98
 	.long	0x49d38	| lb_42b02
 	.long	0x49d78	| lb_42c40
+	.long	0x49d92	| #$00049d98 (raw)
+	.long	0x49db4	| #$00049dbe (raw)
 	.long	0x49dd4	| lb_46c24
 	.long	0x49eb6	| #lb_49f34
 	.long	0x49ece	| #lb_0e48e
@@ -5486,41 +5603,55 @@ rom_relocs:
 	.long	0x49f02	| lb_46946
 	.long	0x49f44	| lb_41f20
 	.long	0x49f6c	| lb_41c98
+	.long	0x49f8c	| #$00049faa (raw)
+	.long	0x49f92	| #$0000e4ca (raw)
 	.long	0x49fa2	| lb_41c98
 	.long	0x49fb4	| lb_41c98
 	.long	0x4a002	| lb_46946
 	.long	0x4a00c	| #lb_4a03c
+	.long	0x4a012	| #$0000e376 (raw)
 	.long	0x4a022	| lb_41c98
 	.long	0x4a050	| lb_4da4c
 	.long	0x4a058	| lb_41c98
 	.long	0x4a066	| lb_46c24
+	.long	0x4a0bc	| #$0004a0f0 (raw)
+	.long	0x4a0cc	| #$0000e576 (raw)
+	.long	0x4a0d6	| #$0000e4de (raw)
 	.long	0x4a0e6	| lb_41c98
 	.long	0x4a0fa	| lb_41c98
 	.long	0x4a108	| lb_46c24
 	.long	0x4a14a	| lb_4ff76
 	.long	0x4a1c8	| #lb_4a1fc
+	.long	0x4a1d8	| #$0000e60e (raw)
+	.long	0x4a1e2	| #$0000e652 (raw)
 	.long	0x4a1f2	| lb_41c98
 	.long	0x4a206	| lb_41c98
 	.long	0x4a214	| lb_46c24
 	.long	0x4a23e	| #lb_4a25c
+	.long	0x4a244	| #$0000e430 (raw)
 	.long	0x4a254	| lb_41c98
+	.long	0x4a26a	| #$0000a5e8 (raw)
 	.long	0x4a288	| lb_4c19c
 	.long	0x4a290	| lb_50d12
 	.long	0x4a2a0	| lb_46c24
 	.long	0x4a2b8	| lb_41c98
 	.long	0x4a2e0	| #lb_4a2fe
+	.long	0x4a2e6	| #$0000e68c (raw)
 	.long	0x4a2f6	| lb_41c98
 	.long	0x4a30e	| lb_41c98
 	.long	0x4a33e	| #lb_4a35e
+	.long	0x4a344	| #$0000e6bc (raw)
 	.long	0x4a354	| lb_41c98
 	.long	0x4a368	| lb_41c98
 	.long	0x4a376	| lb_46c24
 	.long	0x4a39c	| #lb_4a3c2
+	.long	0x4a3a2	| #$0000e6fe (raw)
 	.long	0x4a3b2	| lb_41c98
 	.long	0x4a3cc	| lb_41c98
 	.long	0x4a3f2	| #$0004d5c6 (raw)
 	.long	0x4a3fc	| lb_4d614
 	.long	0x4a416	| lb_4ff76
+	.long	0x4a482	| #$0004a67e (raw)
 	.long	0x4a490	| lb_4da4c
 	.long	0x4a498	| lb_42c40
 	.long	0x4a4a6	| #lb_4a616
@@ -5541,9 +5672,11 @@ rom_relocs:
 	.long	0x4a6ac	| lb_4da4c
 	.long	0x4a6b4	| lb_42c40
 	.long	0x4a710	| lb_4d94a
+	.long	0x4a770	| #$0004a78c (raw)
 	.long	0x4a784	| lb_4ff76
 	.long	0x4a824	| lb_4da4c
 	.long	0x4a82c	| lb_42c40
+	.long	0x4a84a	| #$0004a914 (raw)
 	.long	0x4a86e	| lb_12b80
 	.long	0x4a8d8	| lb_4d94a
 	.long	0x4a8f6	| lb_4d9de
@@ -5557,16 +5690,21 @@ rom_relocs:
 	.long	0x4aa7c	| lb_4c19c
 	.long	0x4aa92	| lb_4d9de
 	.long	0x4aace	| lb_4da4c
+	.long	0x4aade	| #$0004aaf4 (raw)
 	.long	0x4ab0e	| lb_4e5a8
 	.long	0x4ab42	| lb_4da4c
 	.long	0x4ab4a	| lb_42c40
 	.long	0x4ab64	| #lb_4ab8a
+	.long	0x4ab6a	| #$0000e780 (raw)
 	.long	0x4ab7a	| lb_41c98
 	.long	0x4ab9a	| lb_41c98
 	.long	0x4aba8	| lb_46c24
+	.long	0x4abd4	| #$0000e3ca (raw)
 	.long	0x4abec	| lb_41c98
 	.long	0x4abf2	| #lb_4ac76
+	.long	0x4ac24	| #$0000e3f0 (raw)
 	.long	0x4ac34	| lb_41c98
+	.long	0x4ac3a	| #$0004ac48 (raw)
 	.long	0x4ac52	| lb_41c98
 	.long	0x4ac80	| lb_41c98
 	.long	0x4acf4	| lb_0e416
@@ -5614,6 +5752,7 @@ rom_relocs:
 	.long	0x4b210	| lb_4cb98
 	.long	0x4b280	| lb_4da4c
 	.long	0x4b288	| lb_42c40
+	.long	0x4b2ce	| #$0004ff76 (raw)
 	.long	0x4b360	| lb_49fd8
 	.long	0x4b378	| lb_4a11e
 	.long	0x4b38a	| lb_46c24
@@ -5657,6 +5796,7 @@ rom_relocs:
 	.long	0x4c14c	| lb_13eda
 	.long	0x4c17a	| lb_13eda
 	.long	0x4c252	| lb_0dcfa
+	.long	0x4c258	| #$0004e5a8 (raw)
 	.long	0x4c2e2	| lb_0de5e
 	.long	0x4c37a	| lb_4a0a8
 	.long	0x4c38c	| lb_0f316
@@ -5676,7 +5816,10 @@ rom_relocs:
 	.long	0x4c4e6	| $00013178 (raw)
 	.long	0x4c4ee	| lb_4c70e
 	.long	0x4c50c	| lb_49dea
+	.long	0x4c524	| #$0000f0a2 (raw)
 	.long	0x4c53e	| lb_4a1b2
+	.long	0x4c544	| #$0000b424 (raw)
+	.long	0x4c54c	| #$0000f0a2 (raw)
 	.long	0x4c56c	| $0000ef40 (raw)
 	.long	0x4c574	| lb_4c70e
 	.long	0x4c59e	| lb_49dea
@@ -5703,17 +5846,22 @@ rom_relocs:
 	.long	0x4cb9e	| #$0004cb48 (raw)
 	.long	0x4cbda	| lb_41c98
 	.long	0x4cbe6	| lb_46446
+	.long	0x4cc3e	| #$0000f7ee (raw)
 	.long	0x4cc46	| #lb_4ccbe
 	.long	0x4ccb2	| lb_4c244
 	.long	0x4cce8	| lb_41c98
 	.long	0x4cd0e	| lb_4da4c
+	.long	0x4cd42	| #$0000b16c (raw)
+	.long	0x4cd54	| #$0000b174 (raw)
 	.long	0x4cd68	| lb_50efe
 	.long	0x4cdbe	| lb_4c19c
 	.long	0x4cdc6	| lb_0de5e
 	.long	0x4cdec	| lb_4a0a8
 	.long	0x4cdfc	| lb_4da4c
 	.long	0x4ce06	| lb_41c98
+	.long	0x4ce18	| #$0000f7d0 (raw)
 	.long	0x4ce20	| #lb_4cbce
+	.long	0x4ce2c	| #$0000f7aa (raw)
 	.long	0x4ce42	| lb_41c98
 	.long	0x4ce58	| lb_41c98
 	.long	0x4ce64	| lb_46446
@@ -5740,6 +5888,8 @@ rom_relocs:
 	.long	0x4d2fe	| #lb_4d2ba
 	.long	0x4d30a	| lb_41f66
 	.long	0x4d3ba	| lb_128d4
+	.long	0x4d41c	| #$0004d58c (raw)
+	.long	0x4d422	| #$0000e430 (raw)
 	.long	0x4d430	| lb_11cf8
 	.long	0x4d462	| lb_41952
 	.long	0x4d48a	| lb_419a8
@@ -5758,6 +5908,7 @@ rom_relocs:
 	.long	0x4d5d8	| lb_4ef78
 	.long	0x4d600	| lb_49746
 	.long	0x4d60a	| lb_41c98
+	.long	0x4d658	| #$0004d6c0 (raw)
 	.long	0x4d6f6	| lb_41f66
 	.long	0x4d71e	| lb_4a5f2
 	.long	0x4d77c	| lb_10cc4
@@ -5815,6 +5966,7 @@ rom_relocs:
 	.long	0x4e7fe	| lb_128e6
 	.long	0x4e88c	| lb_46946
 	.long	0x4e89e	| lb_46946
+	.long	0x4e8be	| #$0000e7b2 (raw)
 	.long	0x4e8ce	| lb_41c98
 	.long	0x4e8d8	| lb_4ff76
 	.long	0x4e90e	| lb_11df2
@@ -5825,6 +5977,9 @@ rom_relocs:
 	.long	0x4e9d6	| lb_4cb98
 	.long	0x4ea4a	| lb_4da4c
 	.long	0x4ea7a	| lb_4cb0c
+	.long	0x4ea96	| #$0000ebd6 (raw)
+	.long	0x4ea9e	| #$0000eb6e (raw)
+	.long	0x4eaa8	| #$0004eadc (raw)
 	.long	0x4eae8	| lb_41c98
 	.long	0x4eaf6	| lb_4cb98
 	.long	0x4eb3a	| lb_4da4c
@@ -5861,6 +6016,7 @@ rom_relocs:
 	.long	0x4f26a	| lb_4252e
 	.long	0x4f2c4	| lb_4252e
 	.long	0x4f2ee	| lb_48c00
+	.long	0x4f2f4	| #$00012912 (raw)
 	.long	0x4f302	| $0005b934 (raw)
 	.long	0x4f308	| lb_4261a
 	.long	0x4f30e	| lb_4f3d0
@@ -5874,7 +6030,9 @@ rom_relocs:
 	.long	0x4f36c	| set_palette_part_531c2
 	.long	0x4f378	| #$00013810 (raw)
 	.long	0x4f386	| set_palette_part_531c2
+	.long	0x4f398	| #$00013910 (raw)
 	.long	0x4f3a6	| set_palette_part_531c2
+	.long	0x4f3b8	| #$00013910 (raw)
 	.long	0x4f3c6	| set_palette_part_531c2
 	.long	0x4f3d6	| lb_531e0
 	.long	0x4f3e8	| lb_1390e+2
@@ -5908,18 +6066,22 @@ rom_relocs:
 	.long	0x4f712	| set_palette_part_531c2
 	.long	0x4f74e	| #$00013990 (raw)
 	.long	0x4f772	| lb_531e0
+	.long	0x4f792	| #$000139d0 (raw)
 	.long	0x4f7c0	| lb_531e0
 	.long	0x4f80e	| lb_13810
 	.long	0x4f82e	| lb_531e0
 	.long	0x4f85c	| lb_41c98
 	.long	0x4f8e2	| lb_11f38
 	.long	0x4f8f6	| lb_41c98
+	.long	0x4f90e	| #$0000f93a (raw)
 	.long	0x4f91e	| lb_41c98
 	.long	0x4f924	| #$0004c78c (raw)
 	.long	0x4f938	| lb_41c98
 	.long	0x4f95c	| lb_4c19c
 	.long	0x4f964	| lb_464b2
+	.long	0x4f9c6	| #$00052f1a (raw)
 	.long	0x4f9ce	| #lb_4faea
+	.long	0x4fa22	| #$00052f00 (raw)
 	.long	0x4fac4	| lb_4c244
 	.long	0x4fad0	| lb_11f48
 	.long	0x4faf4	| lb_41c98
@@ -5929,6 +6091,9 @@ rom_relocs:
 	.long	0x4fbe2	| lb_0de5e
 	.long	0x4fc02	| lb_49d9e
 	.long	0x4fc16	| lb_4da4c
+	.long	0x4fc36	| #$00052f8e (raw)
+	.long	0x4fc44	| #$0004f92e (raw)
+	.long	0x4fc56	| #$0004f92e (raw)
 	.long	0x4fc8a	| lb_41c98
 	.long	0x4fc9e	| lb_4c19c
 	.long	0x4fca6	| lb_464b2
@@ -5963,6 +6128,8 @@ rom_relocs:
 	.long	0x50116	| lb_4cb0c
 	.long	0x50152	| lb_4d94a
 	.long	0x5016c	| lb_4d9de
+	.long	0x5018c	| #$0000ff3e (raw)
+	.long	0x501a4	| #$0000ff5c (raw)
 	.long	0x501c8	| lb_41c98
 	.long	0x501ce	| #lb_5020a
 	.long	0x501d6	| lb_4da4c
@@ -5974,6 +6141,7 @@ rom_relocs:
 	.long	0x5027e	| lb_0de5e
 	.long	0x50298	| lb_4a0a8
 	.long	0x502a4	| lb_4da4c
+	.long	0x502b0	| #$0000ff7a (raw)
 	.long	0x502c0	| lb_41c98
 	.long	0x502c6	| #lb_502d6
 	.long	0x502e2	| lb_41c98
@@ -6027,6 +6195,7 @@ rom_relocs:
 	.long	0x50992	| lb_46446
 	.long	0x509ba	| lb_41c98
 	.long	0x509e2	| lb_4ff76
+	.long	0x509f8	| #$0000ff08 (raw)
 	.long	0x50a0e	| lb_4d0d8
 	.long	0x50a24	| lb_4c19c
 	.long	0x50a2e	| lb_530ce
@@ -6042,13 +6211,16 @@ rom_relocs:
 	.long	0x50b6c	| lb_49dea
 	.long	0x50b7a	| lb_4c19c
 	.long	0x50b88	| lb_0dcfa
+	.long	0x50b9c	| #$0000ff24 (raw)
 	.long	0x50bac	| lb_41c98
 	.long	0x50bb2	| #lb_41c7a
 	.long	0x50bc0	| lb_4cb0c
 	.long	0x50bd4	| #lb_50c0e
 	.long	0x50bde	| #$0000ca00 (raw)
 	.long	0x50be6	| #$0000cbd8 (raw)
+	.long	0x50c78	| #$0000cad8 (raw)
 	.long	0x50ca0	| #$0000a800 (raw)
+	.long	0x50cc6	| #$0000cad8 (raw)
 	.long	0x50f3e	| lb_4d0d8
 	.long	0x51062	| lb_13e30
 	.long	0x5106e	| lb_13e30
@@ -6071,11 +6243,14 @@ rom_relocs:
 	.long	0x512c4	| lb_41c98
 	.long	0x512d0	| lb_46446
 	.long	0x51322	| lb_49f34
+	.long	0x51350	| #$0000ed9e (raw)
+	.long	0x51388	| #$0000ed7e (raw)
 	.long	0x51394	| lb_49f34
 	.long	0x513d6	| lb_49f34
 	.long	0x5142c	| lb_4c244
 	.long	0x51442	| lb_4cb0c
 	.long	0x5148c	| #lb_514ea
+	.long	0x51492	| #$0000edea (raw)
 	.long	0x514c4	| lb_4da4c
 	.long	0x514cc	| lb_41c98
 	.long	0x514dc	| lb_510d0
@@ -6086,9 +6261,12 @@ rom_relocs:
 	.long	0x51588	| lb_4a0a8
 	.long	0x5159c	| lb_4da4c
 	.long	0x515ae	| #lb_515c8
+	.long	0x515b4	| #$0000edca (raw)
 	.long	0x515de	| #$00041c98 (raw)
 	.long	0x515f2	| lb_41c98
 	.long	0x5160a	| lb_46446
+	.long	0x51632	| #$00012c28 (raw)
+	.long	0x5163a	| #$00012c64 (raw)
 	.long	0x51644	| #$0005165e (raw)
 	.long	0x5166c	| lb_46446
 	.long	0x51674	| lb_41c98
@@ -6111,6 +6289,8 @@ rom_relocs:
 	.long	0x51890	| lb_41c98
 	.long	0x518a4	| lb_4cb0c
 	.long	0x518b8	| lb_4ff76
+	.long	0x518f0	| #$00012df0 (raw)
+	.long	0x51916	| #$00012db4 (raw)
 	.long	0x51938	| #lb_51994
 	.long	0x5196e	| lb_4da4c
 	.long	0x51976	| lb_41c98
@@ -6118,11 +6298,15 @@ rom_relocs:
 	.long	0x519a8	| lb_41c98
 	.long	0x519b6	| lb_4cb98
 	.long	0x519c0	| lb_41c98
+	.long	0x51a0a	| #$00012e2c (raw)
 	.long	0x51a1a	| lb_4c19c
 	.long	0x51a2e	| lb_0de5e
 	.long	0x51a3e	| lb_4ff76
 	.long	0x51a54	| lb_4da4c
 	.long	0x51a7c	| lb_4a0a8
+	.long	0x51a88	| #$00012e2c (raw)
+	.long	0x51aac	| #$00012ca0 (raw)
+	.long	0x51ab2	| #$00012cc0 (raw)
 	.long	0x51af2	| #lb_516de
 	.long	0x51b80	| lb_4d0d8
 	.long	0x51ba2	| lb_41c98
@@ -6131,14 +6315,18 @@ rom_relocs:
 	.long	0x51c50	| #lb_52718
 	.long	0x51c80	| lb_41c98
 	.long	0x51cb2	| #lb_51b96
+	.long	0x51cb8	| #$00052736 (raw)
 	.long	0x51d08	| lb_4da4c
 	.long	0x51d1e	| lb_46446
+	.long	0x51d2a	| #$0000f1f0 (raw)
 	.long	0x51d42	| lb_12246
 	.long	0x51d50	| lb_4ff76
 	.long	0x51d58	| lb_41c98
 	.long	0x51d5e	| #lb_51d68
 	.long	0x51d76	| lb_41c98
 	.long	0x51d84	| lb_4c19c
+	.long	0x51d96	| #$00010874 (raw)
+	.long	0x51d9e	| #$0001087c (raw)
 	.long	0x51db0	| lb_4df9c
 	.long	0x51df6	| lb_4d0d8
 	.long	0x51e08	| lb_4c19c
@@ -6146,6 +6334,7 @@ rom_relocs:
 	.long	0x51ea6	| lb_5221e
 	.long	0x51ec4	| lb_13e30
 	.long	0x51ede	| lb_13e30
+	.long	0x51f36	| #$00051f7a (raw)
 	.long	0x51f5c	| lb_4ff76
 	.long	0x51f88	| lb_120bc
 	.long	0x51fa4	| lb_4b04c
@@ -6159,6 +6348,7 @@ rom_relocs:
 	.long	0x52028	| lb_49c22
 	.long	0x5208a	| lb_12bc4
 	.long	0x5222e	| lb_4a11e
+	.long	0x5223a	| #$00052296 (raw)
 	.long	0x52286	| lb_4da4c
 	.long	0x522d4	| lb_46c24
 	.long	0x522e0	| lb_49980

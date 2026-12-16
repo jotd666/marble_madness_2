@@ -75,16 +75,20 @@ class SampleDef:
     def __init__(self, name, data, rate, loop=None, env=None, rel_db_s=None):
         self.name, self.data, self.rate, self.loop, self.env, self.rel_db_s = name, data, rate, loop, env, rel_db_s
 
-def render_instrument(notes_on, rate, loop_after, env_s, name):
+def render_instrument(notes_on, rate, loop_after, env_s, name, tail=0.25):
     """notes_on: list of render dicts (F.render format, t_off ignored). returns SampleDef"""
     if loop_after:
-        length = loop_after + 0.25
+        length = loop_after + tail
         rn = [dict(n, t_on=0, t_off=1e3) for n in notes_on]
         d = F.render(rn, length, rate)
         d, loop = make_loop(d, rate, int(loop_after * rate))
     else:
         rn = [dict(n, t_on=0, t_off=1e3) for n in notes_on]
         d = trim(F.render(rn, env_s, rate))
+        # short render (env_s below the natural decay): fade out the last 30 ms
+        x = min(len(d), int(0.03 * rate))
+        if x > 2:
+            d = d.copy(); d[-x:] *= np.linspace(1, 0, x)
         loop = None
     # keyed-on envelope (for the part after the loop start)
     env = env_db(F.render([dict(n, t_on=0, t_off=1e3) for n in notes_on], env_s, 11025), 11025)
@@ -232,7 +236,7 @@ def main(cfg_fn):
                 def make(on=on, rr=rr, root=root):
                     rn = [dict(regs=n["regs"], ch=n["ch"], kc=kc_for(note_midi(n) - root + rr), kf=0, slots=n["slots"],
                                tl=loudest[n["inst"]]["tl"][0][1]) for n in on]
-                    return render_instrument(rn, rate, loop_after, env_s, "ch" + "".join("%02x" % note_midi(n) for n in on))
+                    return render_instrument(rn, rate, loop_after, env_s, "ch" + "".join("%02x" % note_midi(n) for n in on), ch.get("tail", 0.25))
                 sid = add_sample(key, make)
                 # combined level: mean of the notes' gains over time
                 def curve(on=on, a=a):
@@ -271,7 +275,7 @@ def main(cfg_fn):
                     def make(ref=ref, rlo=rlo, rate=rate, i=i):
                         rn = [dict(regs=ref["regs"], ch=ref["ch"], kc=kc_for(rlo), kf=0, slots=ref["slots"],
                                    tl=ref["tl"][0][1])]
-                        return render_instrument(rn, rate, loop_after, env_s, "i%d_%d" % (i, rlo))
+                        return render_instrument(rn, rate, loop_after, env_s, "i%d_%d" % (i, rlo), ch.get("tail", 0.25))
                     sid = add_sample(("inst", i, rlo, loop_after), make)
                     tl_ref = ref["ctl"][0][1]
                     for n in ins:

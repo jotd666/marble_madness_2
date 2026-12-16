@@ -174,6 +174,13 @@ def read_hex_list(name):
 confirmed_raw = read_hex_list("confirmed_raw_addresses.txt")
 confirmed_data = read_hex_list("confirmed_data_relocs.txt")
 
+# MOVE.L #round value (low byte 0) checked to be data addresses: table pairs
+# (0x52C00/0x52BDC, 0xEF00/0xEEC0, 0xA000/0xA010 next to LEA lb_0a018...)
+round_data_pointer_sites = {0x0d138, 0x40ca4, 0x4fa20, 0x41cae, 0x44c94}
+
+# addresses where an instruction starts
+instruction_starts = {ins["address"] for ins in instructions if ins["hex"] and not ins["mnemo"].startswith("DC.")}
+
 def in_data(v):
     return v < ROM_END and not code_bytes[v]
 
@@ -319,6 +326,18 @@ for ins in instructions:
                     decision = True
                 if decision is None and v >= 0x1000 and v in data_label_addresses and mnemo.startswith(("ADDI.L", "ADDA.L", "MOVE.L", "CMPI.L", "SUBI.L", "CMPA.L")):
                     # base of a data table (ADDI.L #$7FC2,D0 ...)
+                    decision = True
+                if decision is None and mnemo == "MOVE.L" and imm and v >= 0x8000 and v in instruction_starts:
+                    # code address stored as data: object handlers (MOVE.L #lb_4d58c,(A2)),
+                    # function pointers (MOVE.L #lb_4ff76,D2). Below 0x8000, the JSR/JMP
+                    # xxxx.W trampolines in low memory make them work unrelocated
+                    decision = True
+                if decision is None and mnemo == "MOVE.L" and imm and v >= 0x8000 and v & 1 == 0 and in_data(v) \
+                        and (v & 0xFF or addr in round_data_pointer_sites):
+                    # data address stored as data: object animation/sprite pointers
+                    # (MOVE.L #$0000e430,20(A2), MOVE.L #$0000a618,48(A2)), table bases.
+                    # Round values (low byte 0) are mostly positions/constants
+                    # (MOVE.L #$0000f000,8(A2)): only the reviewed sites
                     decision = True
                 if decision is None:
                     if mnemo == "PEA":

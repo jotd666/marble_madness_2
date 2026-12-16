@@ -7,12 +7,44 @@
  "snap": 1,
  "loop": true,
  "channels": [
-  {"src": [6, 7], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
-  {"src": [1, 2, 3], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
-  {"src": [0, 5], "chord": true, "transpose": true, "chord_note": 17, "loop_after": 0.2},
-  {"src": [], "loop_after": 0, "env_s": 1.0, "oversample": 4, "min_rate": 6000}
+  {
+   "src": [
+    6
+   ]
+  },
+  {
+   "src": [
+    1,
+    2,
+    3
+   ],
+   "chord": true,
+   "transpose": true,
+   "chord_note": 17,
+   "loop_after": 0.2
+  },
+  {
+   "src": [
+    0
+   ]
+  },
+  {
+   "src": [
+    7
+   ],
+   "loop_after": 0,
+   "env_s": 1.0,
+   "oversample": 4,
+   "min_rate": 6000
+  }
  ],
- "oki": {"map": {"2": 3, "6": 3}, "gain": 0.5},
+ "oki": {
+  "map": {
+   "2": 3,
+   "6": 3
+  },
+  "gain": 0.5
+ },
  "_analysis": [
   "ch0: 93 notes, energy 29%, median midi 72, 1 instruments, median 0.79s",
   "ch1: 322 notes, energy 35%, median midi 50, 1 instruments, median 0.18s",
