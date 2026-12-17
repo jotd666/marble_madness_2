@@ -1,8 +1,9 @@
 HIGH PRIORITY:
 - sfx sample rate higher?
+- separate ECS & AGA targets in makefile & sources with IFD
 - dist crashes exits without any error in aerial test with filelog
-- 32 colors mode
-- ROM in fast memory (OPT_ROM_IN_FASTMEM, loader part not written): finish the ROM relocs
+- 32 colors mode for ECS
+- test ROM in fast memory (OPT_ROM_IN_FASTMEM, loader part not written): finish the ROM relocs
   per site (reloc_report.txt, harness -reloc -shadowrom, iterate_relocs.sh)
 - clean rebuild from clean repository
 - 32 color can fit in 2MB for CD32?

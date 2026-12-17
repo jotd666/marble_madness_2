@@ -27,7 +27,7 @@ SOURCE = $(AMIGASRC)/MarbleMadness2HD.s
 GENPATCHES_PY = ..\tools\generate_patches.py
 CONVERT_GFX_PY = ..\assets\amiga\convert_graphics.py
 # with 6 planes there are color conflicts because of dynamic palette
-NB_PLANES = 7
+NB_PLANES = 6
 
 # those 2 are defined for my PC, should include whdload.i
 # and system includes.
@@ -70,3 +70,6 @@ $(WHDLOADER) : $(SOURCE)
 $(WHDLOADER_CHIP) : $(SOURCE)
 	wdate.py> datetime
 	$(WHDASM) -DCHIP_ONLY -o $(WHDLOADER_CHIP) $(SOURCE)
+$(WHDLOADER_DEV) : $(SOURCE)
+	wdate.py> datetime
+	$(WHDASM) -DDEV_MODE -o $(WHDLOADER_DEV) $(SOURCE)

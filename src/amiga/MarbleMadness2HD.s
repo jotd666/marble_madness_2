@@ -25,8 +25,14 @@ CHIPMEMSIZE = $200000
 ; program loaded (public hunks) at the end of chip memory
 EXE_LOAD_ADDRESS = $80000
 	ELSE
+	IFD	DEV_MODE
 FASTMEMSIZE = $180000
-CHIPMEMSIZE = $200000
+CHIPMEMSIZE = $180000
+	ELSE
+	; release target with fastmem
+FASTMEMSIZE = $100000
+CHIPMEMSIZE = $180000
+	ENDC
 	ENDC
 
 _base	SLAVE_HEADER					; ws_security + ws_id
@@ -66,7 +72,7 @@ _config
 	ENDC
 
 DECL_VERSION:MACRO
-	dc.b	"1.0"
+	dc.b	"1.1"
 	IFD BARFLY
 		dc.b	" "
 		INCBIN	"T:date"
@@ -80,6 +86,9 @@ _data   dc.b    "data",0
 _name	dc.b	'Marble Madness II'
 	IFD	CHIP_ONLY
 	dc.b	" (chip only)"
+	ENDC
+	IFD	DEV_MODE
+	dc.b	" (dev mode)"
 	ENDC
 	dc.b	0
 _copy	dc.b	'2026 JOTD',0
