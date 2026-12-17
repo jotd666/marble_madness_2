@@ -1,4 +1,5 @@
 HIGH PRIORITY:
+- test reloc!
 - sfx sample rate higher?
 - separate ECS & AGA targets in makefile & sources with IFD
 - dist crashes exits without any error in aerial test with filelog

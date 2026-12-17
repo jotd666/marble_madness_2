@@ -31,18 +31,17 @@ MUSIC = {
 # no VGM rip: 0x04 (short jingle), 0x20 (long tune). Track 02 "credit" is
 # command 0x50, a sound effect
 
-src = sys.argv[1]
-dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, "data")
-biggest = 0
-for code, track in sorted(MUSIC.items()):
-    files = glob.glob(os.path.join(src, "mm2_%s_*.mod" % track))
-    if not files:
-        print("missing: track %s (command %02x)" % (track, code))
-        continue
-    out = os.path.join(dst, "music_%02x.mod" % code)
-    shutil.copy(files[0], out)
-    biggest = max(biggest, os.path.getsize(out))
-    print("%s -> %s" % (os.path.basename(files[0]), os.path.basename(out)))
-print("biggest module: %d bytes (MAX_MODULE_SIZE in amiga.68k: 0x30000 = %d)" % (biggest, 0x30000))
-if biggest > 0x30000:
-    print("*** too big for the buffer: raise MAX_MODULE_SIZE")
+def doit(src,dst):
+    biggest = 0
+    for code, track in sorted(MUSIC.items()):
+        files = glob.glob(os.path.join(src, "mm2_%s_*.mod" % track))
+        if not files:
+            print("missing: track %s (command %02x)" % (track, code))
+            continue
+        out = os.path.join(dst, "music_%02x.mod" % code)
+        shutil.copy(files[0], out)
+        biggest = max(biggest, os.path.getsize(out))
+        print("%s -> %s" % (os.path.basename(files[0]), os.path.basename(out)))
+    print("biggest module: %d bytes (MAX_MODULE_SIZE in amiga.68k: 0x30000 = %d)" % (biggest, 0x30000))
+    if biggest > 0x30000:
+        print("*** too big for the buffer: raise MAX_MODULE_SIZE")

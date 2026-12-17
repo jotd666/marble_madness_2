@@ -1,5 +1,7 @@
 import subprocess,os,struct,glob,tempfile,pathlib
 import shutil
+import copy_music
+
 
 this_dir = pathlib.Path(__file__).absolute().parent
 
@@ -259,6 +261,7 @@ def convert():
     print("Unmapped sound indexes: ")
     print(sorted(hex(x) for x in unused_indexes))
 
+    copy_music.doit(this_dir / "../sound/tunes", data_dir)
 ##    for mod in tunes_dir.glob("*.mod"):
 ##        shutil.copy(mod,data_dir)
 convert()

@@ -22,6 +22,7 @@ ASM_BASE = m68k-amigaos-as -c --defsym __amiga__=1
 ASM = $(ASM_BASE) -m68020 $(OPT_RELEASE)
 WHDLOADER = ..\MarbleMadness2.slave
 WHDLOADER_CHIP = ..\MarbleMadness2_chip.slave
+WHDLOADER_DEV = ..\MarbleMadness2_dev.slave
 AMIGASRC = amiga
 SOURCE = $(AMIGASRC)/MarbleMadness2HD.s
 GENPATCHES_PY = ..\tools\generate_patches.py
@@ -38,7 +39,7 @@ WHDASM = vasmm68k_mot -DDATETIME -I$(HDBASE)/amiga39_JFF_OS/include -I$(WHDBASE)
 # leave amiga.o first
 OBJS = amiga.o $(PROGNAME).o ReadJoyPad.o ptplayer.o sounds.o
 
-all: $(MAIN) $(WHDLOADER) $(WHDLOADER_CHIP)
+all: $(MAIN) $(WHDLOADER) $(WHDLOADER_CHIP) $(WHDLOADER_DEV)
 
 clean:
 	del $(OBJS) "$(MAIN)"

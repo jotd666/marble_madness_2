@@ -59,7 +59,7 @@ NB_PLAYFIELD_PLANES = GFX_NB_PLANES
 NB_COLORS = 1<<NB_PLAYFIELD_PLANES
 
 * music: biggest .mod (chip buffer)
-MAX_MODULE_SIZE = 0x23000
+MAX_MODULE_SIZE = 142920
 MUSIC_LOW_VOLUME = 32
 * JSA III commands (found by running the sound board program)
 JSA_CMD_STOP_ALL_2 = 0x01			| 0x00 and 0x01: everything off
@@ -76,7 +76,7 @@ JSA_CMD_MUSIC_FADE = 0x1C			| fades out in about 1 second
 * outside RELEASE, the old ROM area in chip memory is read/write protected
 * and the ROM write protected (WHDLoad with MMU): a missing reloc or a
 * write to the ROM faults at once
-OPT_ROM_IN_FASTMEM = 1		| until the relocation tables are complete
+OPT_ROM_IN_FASTMEM = 0		| until the relocation tables are complete
 ROM_SIZE = 0x80000
 * end of the low memory used by the JSR/JMP xxxx.W trampolines (targets up
 * to 0x79F4, pool at 0x8000), page aligned for the MMU
