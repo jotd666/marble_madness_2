@@ -15,22 +15,24 @@
 	INCLUDE	whdload.i
 	INCLUDE	whdmacros.i
 
-;CHIP_ONLY
+
 
 ROM_SIZE = $80000
 START_CHIP = ROM_SIZE
 	IFD	CHIP_ONLY
 FASTMEMSIZE = 0
+CHIPMEMSIZE = $200000
 ; program loaded (public hunks) at the end of chip memory
-EXE_LOAD_ADDRESS = $160000
+EXE_LOAD_ADDRESS = $80000
 	ELSE
-FASTMEMSIZE = $100000
+FASTMEMSIZE = $180000
+CHIPMEMSIZE = $200000
 	ENDC
 
 _base	SLAVE_HEADER					; ws_security + ws_id
 	dc.w	17					; ws_version
 	dc.w	WHDLF_NoError|WHDLF_ReqAGA|WHDLF_Req68020|WHDLF_EmulTrap
-	dc.l	$200000					; ws_basememsize
+	dc.l	CHIPMEMSIZE					; ws_basememsize
 	dc.l	0					; ws_execinstall
 	dc.w	start-_base		; ws_gameloader
 	dc.w	_data-_base					; ws_currentdir
@@ -132,6 +134,16 @@ start:
 
 _Relocate
 	movem.l	d0-d1/a0-a2,-(sp)
+	IFD	CHIP_ONLY
+	clr.l	-(a7)			;TAG_DONE
+	pea	8			;8 byte alignment
+	pea	WHDLTAG_ALIGN
+	move.l	a7,a1			;tags
+	move.l	_resload(pc),a2
+	jsr	resload_Relocate(a2)
+	add.w	#3*4,a7
+
+	ELSE
 	clr.l	-(a7)			;TAG_DONE
 	move.l	#START_CHIP,-(a7)	;chip area
 	pea	WHDLTAG_CHIPPTR
@@ -141,6 +153,7 @@ _Relocate
 	move.l	_resload(pc),a2
 	jsr	resload_Relocate(a2)
 	add.w	#5*4,a7
+	ENDC
 	movem.l	(sp)+,d0-d1/a0-a2
 	rts
 

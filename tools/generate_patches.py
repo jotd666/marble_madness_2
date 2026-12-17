@@ -113,6 +113,13 @@ for lineno, l in enumerate(lines):
         instructions.append(dict(lineno=lineno + 1, mnemo=mnemo.upper(), ops=ops, address=addr,
                                  hex=(hexb or "").lower(), text=l.strip()))
 
+# IRA labels are named after their address: a line address that disagrees
+# (wrong comment in the .s) is an error to fix in the .s
+for _n, _a in labels.items():
+    _m = re.match(r"lb_([0-9a-f]{5})$", _n)
+    if _m and int(_m.group(1), 16) != _a:
+        raise Exception("label %s on a line with address %05x: fix the comment in the .s" % (_n, _a))
+
 # labels never defined (referenced inside data...): use the hex suffix
 def resolve_symbol(name, depth=0):
     if name in labels:
@@ -166,30 +173,9 @@ for ins in instructions:
 
 open(this_dir / "code_map.bin", "wb").write(code_bytes)
 
-def read_hex_list(name):
-    p = this_dir / name
-    if not p.exists():
-        return set()
-    return {int(l.split()[0], 16) for l in open(p) if l.strip() and not l.startswith("#")}
-confirmed_raw = read_hex_list("confirmed_raw_addresses.txt")
-confirmed_data = read_hex_list("confirmed_data_relocs.txt")
-
-# MOVE.L #round value (low byte 0) checked to be data addresses: table pairs
-# (0x52C00/0x52BDC, 0xEF00/0xEEC0, 0xA000/0xA010 next to LEA lb_0a018...)
-round_data_pointer_sites = {0x0d138, 0x40ca4, 0x4fa20, 0x41cae, 0x44c94}
-
-# addresses where an instruction starts
-instruction_starts = {ins["address"] for ins in instructions if ins["hex"] and not ins["mnemo"].startswith("DC.")}
-
-def in_data(v):
-    return v < ROM_END and not code_bytes[v]
-
-# addresses of labels defined on data lines (tables)
-data_label_addresses = set()
-_dc_addresses = {ins["address"] for ins in instructions if ins["mnemo"].startswith("DC.")}
-for _n, _a in labels.items():
-    if _a in _dc_addresses:
-        data_label_addresses.add(_a)
+# relocations come from the .s only: an operand or a dc.l is relocated if it
+# is written with a label (lb_xxxxx, EXT_xxxx...). A raw value is never
+# relocated, only listed in reloc_report.txt (no heuristics)
 
 rom_relocs = {}      # offset -> comment
 stack_relocs = {}    # offset -> comment (value 0x7FC000: top of stack, relocated to our own stack)
@@ -202,37 +188,11 @@ leaw_sites = []
 BRANCHES = re.compile(r"^(B(RA|SR|HI|LS|CC|CS|NE|EQ|VC|VS|PL|MI|GE|LT|GT|LE|HS|LO)|DB\w+)(\.[SWBL])?$")
 register_re = re.compile(r"^(D[0-7]|A[0-7]|SP|SR|CCR|USP|PC)(\.[WL])?$|^[DA][0-7](-[DA][0-7])?(/[DA][0-7](-[DA][0-7])?)*$", re.I)
 
-# raw ROM-range values used as addresses, decided manually after review
-# (offset of the instruction -> True: relocate, False: don't)
-manual_raw_decisions = {}
-
-# instructions with 32-bit immediates/absolutes whose raw ROM-range value
-# is always an address
-ADDRESS_INSTRUCTIONS = ("LEA", "JMP", "JSR", "MOVEA.L")
-# data "pointer tables" that are not (see pointer table runs)
-pointer_table_exclude = set()
-# PEA values in data areas that are just numbers
-pea_constants = {0x8000}
-
-# the game is compiled C: PEA is also used to push long constants. A PEA
-# value is considered an address if it points to a C string
 ROMDIR = os.environ.get("MM2_ROMDIR", str(this_dir / os.pardir / "mame"))
 sys.path.insert(0, str(this_dir))
 import mm2hw
 mm2hw.ROMDIR = ROMDIR
 rom = mm2hw.load_program()
-def looks_like_string(v):
-    s = rom[v:v + 64]
-    n = 0
-    for c in s:
-        if c == 0:
-            return n >= 4
-        if not (32 <= c < 127 or c in (9, 10, 13)):
-            return False
-        n += 1
-    return False
-
-
 def find_positions(hexs, value, start):
     v = "%08x" % value
     res = []
@@ -275,7 +235,10 @@ for ins in instructions:
                 elif v >= 0x100:
                     review.append((off, "dc.l", op, ins["text"]))
             elif ram_region(v) is not None:
-                ram_relocs[off] = op
+                if sym:
+                    ram_relocs[off] = op
+                else:
+                    review.append((off, "dc.l", op, ins["text"]))
         continue
     if BRANCHES.match(mnemo):
         continue
@@ -312,63 +275,17 @@ for ins in instructions:
         p = pos[0]
         last = p * 2 + 8
         off = addr + p
-        region = ram_region(v)
+        if not sym:
+            # raw value (no label in the .s): never relocated, only reported
+            if (v < ROM_END and v >= 0x400) or ram_region(v) is not None or v == STACK_TOP:
+                review.append((off, mnemo, op, ins["text"]))
+            continue
         if v == STACK_TOP:
             stack_relocs[off] = op
-        elif region is not None:
+        elif ram_region(v) is not None:
             ram_relocs[off] = op
         elif v < ROM_END:
-            if sym:
-                rom_relocs[off] = op
-            else:
-                decision = manual_raw_decisions.get(addr)
-                if decision is None and v in confirmed_raw:
-                    decision = True
-                if decision is None and v >= 0x1000 and v in data_label_addresses and mnemo.startswith(("ADDI.L", "ADDA.L", "MOVE.L", "CMPI.L", "SUBI.L", "CMPA.L")):
-                    # base of a data table (ADDI.L #$7FC2,D0 ...)
-                    decision = True
-                if decision is None and mnemo == "MOVE.L" and imm and v >= 0x8000 and v in instruction_starts:
-                    # code address stored as data: object handlers (MOVE.L #lb_4d58c,(A2)),
-                    # function pointers (MOVE.L #lb_4ff76,D2). Below 0x8000, the JSR/JMP
-                    # xxxx.W trampolines in low memory make them work unrelocated
-                    decision = True
-                if decision is None and mnemo == "MOVE.L" and imm and v >= 0x8000 and v & 1 == 0 and in_data(v) \
-                        and (v & 0xFF or addr in round_data_pointer_sites):
-                    # data address stored as data: object animation/sprite pointers
-                    # (MOVE.L #$0000e430,20(A2), MOVE.L #$0000a618,48(A2)), table bases.
-                    # Round values (low byte 0) are mostly positions/constants
-                    # (MOVE.L #$0000f000,8(A2)): only the reviewed sites
-                    decision = True
-                if decision is None:
-                    if mnemo == "PEA":
-                        # even address in a data area (structures...) or string
-                        decision = looks_like_string(v) or (v & 1 == 0 and in_data(v) and v not in pea_constants)
-                    elif mnemo in ADDRESS_INSTRUCTIONS or (mnemo.startswith("MOVE") and len(ops) > 1 and re.match(r"^A[0-7]$", ops[-1], re.I)):
-                        decision = v >= 0x400
-                if decision:
-                    rom_relocs[off] = op + " (raw)"
-                elif v >= 0x400:
-                    review.append((off, mnemo, op, ins["text"]))
-
-#######################################################
-# data words not disassembled as dc.l (IRA used dc.w) holding hardware/RAM
-# addresses (EEPROM pointer at 0x8250, RAM pointer tables at 0x81E2...)
-#######################################################
-import struct
-# only in the first 0x14000 bytes: above, the level data contains a lot of
-# values like 0x0060xxxx (coordinates...) that aren't addresses
-DATA_SCAN_END = 0x14000
-data_scan_exclude = {0x108d8}     # 0x0030,0x0040,0x0050,0x0060,0x0070... table
-for a in range(0, DATA_SCAN_END, 2):
-    if any(code_bytes[a:a + 4]) or a in data_scan_exclude:
-        continue
-    if a in ram_relocs or a in rom_relocs:
-        continue
-    v = struct.unpack(">I", rom[a:a + 4])[0]
-    if v == STACK_TOP:
-        stack_relocs[a] = "data $%08x" % v
-    elif ram_region(v) is not None:
-        ram_relocs[a] = "data $%08x" % v
+            rom_relocs[off] = op
 
 #######################################################
 # short jumps: trampolines in low memory
@@ -442,45 +359,6 @@ for addr, v, ops in leaw_sites:
     add_w(addr, "0x%04x" % (0x4E48 + n), comment="LEA $%x.W,%s => TRAP #%d" % (v, reg, 8 + n))
     leaw_patched.append(addr)
 
-for off in confirmed_data:
-    rom_relocs.setdefault(off, "data pointer (harness)")
-
-#######################################################
-# pointer tables in data areas (polygon/object tables of each level...)
-# runs of >= 4 consecutive longs, all even, pointing to data or to code
-# labels. Runs of round values (powers of 2...) or odd values are skipped
-#######################################################
-label_addresses = set(labels.values())
-def is_ptr_value(v):
-    if not (0x400 <= v < ROM_END):
-        return False
-    if code_bytes[v]:
-        return v in label_addresses
-    return True
-pointer_table_runs = []
-a = 0x100
-while a < ROM_END - 3:
-    if any(code_bytes[a:a + 4]):
-        a += 2
-        continue
-    vals = []
-    b = a
-    while b < ROM_END - 3 and not any(code_bytes[b:b + 4]) and is_ptr_value(struct.unpack(">I", rom[b:b + 4])[0]):
-        vals.append(struct.unpack(">I", rom[b:b + 4])[0])
-        b += 4
-    if len(vals) >= 4 and all(v & 1 == 0 for v in vals) and sum(1 for v in vals if v & 0xFF == 0) * 4 <= len(vals) \
-            and a not in pointer_table_exclude:
-        pointer_table_runs.append((a, len(vals)))
-        _rng = os.environ.get("MM2_PTR_RUNS")
-        if _rng and not (int(_rng.split(",")[0]) <= len(pointer_table_runs) - 1 < int(_rng.split(",")[1])):
-            a = b
-            continue
-        for i in range(len(vals)):
-            rom_relocs.setdefault(a + 4 * i, "pointer table at %05x" % a)
-        a = b
-    else:
-        a += 2
-
 # manual patches & relocs are in patches_manual.py (same directory), executed here
 # (it can use add_xxx functions, add_rom_reloc, remove_rom_reloc...)
 def add_rom_reloc(offset, comment="manual"):
@@ -542,7 +420,7 @@ with open(src_dir / "patchlist.68k", "w") as f:
 with open(this_dir / "reloc_report.txt", "w") as f:
     f.write("rom relocs: %d, ram relocs: %d, short jump targets: %d (pool %d), lea.w patched: %d\n" %
             (len(rom_relocs), len(ram_relocs), len(trampolines), pool_slot, len(leaw_patched)))
-    f.write("\nNOT relocated raw values in ROM range (check manually, add to manual_raw_decisions):\n")
+    f.write("\nNOT relocated: raw values in the ROM/RAM ranges (not labels in the .s):\n")
     for off, mnemo, op, text in sorted(review):
         f.write("%05x\t%s\n" % (off, text))
 

@@ -1,19 +1,18 @@
 HIGH PRIORITY:
 - sfx sample rate higher?
-- reserved chip for tunes+gfx maybe it can be optimized by merging it?
+- dist crashes exits without any error in aerial test with filelog
 - 32 colors mode
-- create dist: colors fucked up!!
-- identify the worst tunes and correct them
 - ROM in fast memory (OPT_ROM_IN_FASTMEM, loader part not written): finish the ROM relocs
   per site (reloc_report.txt, harness -reloc -shadowrom, iterate_relocs.sh)
+- clean rebuild from clean repository
+- 32 color can fit in 2MB for CD32?
 
 MEDIUM PRIORITY:
 - SLIP bands: objects only visible in some bands should be clipped (text boxes)
 - static objects (title logo...) are erased/redrawn each frame
 - high scores: save the EEPROM shadow (io region +0x1000) to disk
 - 2/3 players: dip switch (0x80 of 0x600012), P3 inputs not mapped
-- CD32 version
-- clean rebuild from clean repository
+
 
 LOW PRIORITY:
 - full screen tile redraws (transitions) are slow: spread over several frames?

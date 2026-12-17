@@ -52,9 +52,10 @@ dataout.mkdir(exist_ok=True,parents=True)
 for sourcefile in datadir.glob("*"):
     if sourcefile.is_file() and all(not sourcefile.match(p) for p in ("log_*","*.high","*savegame*")):
         destfile = dataout / sourcefile.name
-        pack_data = not sourcefile.name.endswith(".mod")
+        # packing mods is inefficient, packing small palette files creates silent unpacking bugs
+        pack_data = not sourcefile.name.endswith(".mod") and not sourcefile.name.startswith("palette")
         # -= RNC ProPackED v1.8 [by Lab 313] (01/26/2021) =-
-        with open(sourcefile,"rb") as f:
+        with sourcefile.open("rb") as f:
             header = f.read(3).decode(errors="ignore")
         if header=="RNC" or not pack_data:
             # already packed/do not pack

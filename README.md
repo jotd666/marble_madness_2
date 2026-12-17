@@ -3,21 +3,21 @@ port of Marble Madness for Amiga AGA, fastmem & whdload required (ATM)
 
 Requires a 1-button joystick, or the keyboard
 
-Features:
+Features (AGA):
 
-- 50Hz arcade speed
+- 50Hz arcade speed on 68040, 25Hz on 68020
 - all 16 levels
-- 128 colors
+- 64 colors
 - sound & music
 
 Credits:
 
 - jotd: design, rom disassembly & sfx, cheat, options coding.
 - Claude A.I.: almost all coding, driven by examples of jotd similar ports
-  (Commando, Bad Dudes).
+  (Commando, Bad Dudes), sfx extraction, quantized dynamic palette system.
 - Claude A.I.: conversion of the tunes (not always perfect) from Brad Fuller & John Paul
   original tunes, ripped from vgm by BoxCubed (https://vgmrips.net/packs/pack/marble-madness-ii-arcade)
-- ???: icons
+- PascalDe73: icons
 - Atari: original game, coded by Bob Flanagan (full credits in-game)
 
 Instructions:
