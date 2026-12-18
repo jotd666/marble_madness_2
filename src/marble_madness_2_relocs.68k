@@ -560,6 +560,8 @@ rom_relocs:
 	.long	0x0ddc0	| lb_13dca
 	.long	0x0dddc	| lb_13dca
 	.long	0x0df84	| lb_117ee
+	.long	0x0e00e	| #lb_108f6
+	.long	0x0e016	| #lb_108fe
 	.long	0x0e028	| lb_4df9c
 	.long	0x0e032	| lb_530ce
 	.long	0x0e04c	| lb_10906
@@ -568,10 +570,15 @@ rom_relocs:
 	.long	0x0e07c	| lb_1090e
 	.long	0x0e088	| lb_4df9c
 	.long	0x0e092	| lb_530ce
+	.long	0x0e0b0	| #lb_10926
+	.long	0x0e0b8	| #lb_1092e
 	.long	0x0e0ca	| lb_4df9c
 	.long	0x0e0d4	| lb_530ce
+	.long	0x0e0f2	| #lb_10936
+	.long	0x0e0fa	| #lb_1093e
 	.long	0x0e10c	| lb_4df9c
 	.long	0x0e116	| lb_530ce
+	.long	0x0e134	| #lb_10916
 	.long	0x0e13c	| #lb_1091e
 	.long	0x0e14e	| lb_4df9c
 	.long	0x0e158	| lb_530ce
@@ -1013,7 +1020,9 @@ rom_relocs:
 	.long	0x14450	| lb_14572
 	.long	0x14454	| lb_144e0
 	.long	0x1445e	| lb_1459c
+	.long	0x14462	| lb_144e6
 	.long	0x1446c	| lb_145d2
+	.long	0x14470	| lb_144ec
 	.long	0x1447e	| lb_144f2
 	.long	0x1448c	| lb_14504
 	.long	0x1449a	| lb_14516
@@ -1024,6 +1033,7 @@ rom_relocs:
 	.long	0x147c8	| lb_1494a
 	.long	0x147cc	| lb_148ba
 	.long	0x147d6	| lb_14974
+	.long	0x147da	| lb_148c0
 	.long	0x147e4	| lb_1499a
 	.long	0x147e8	| lb_148c6
 	.long	0x147f2	| lb_1499a
@@ -1033,10 +1043,15 @@ rom_relocs:
 	.long	0x1480e	| lb_1499a
 	.long	0x14812	| lb_148e4
 	.long	0x1481c	| lb_149dc
+	.long	0x14820	| lb_148ee
 	.long	0x1482a	| lb_149dc
+	.long	0x1482e	| lb_148f8
 	.long	0x14838	| lb_149dc
+	.long	0x1483c	| lb_14902
 	.long	0x14846	| lb_149dc
+	.long	0x1484a	| lb_1490c
 	.long	0x14854	| lb_149dc
+	.long	0x14858	| lb_14916
 	.long	0x14862	| lb_14a26
 	.long	0x14870	| lb_14a26
 	.long	0x1487e	| lb_14a4c
@@ -5086,6 +5101,8 @@ rom_relocs:
 	.long	0x40a5c	| #lb_40a66
 	.long	0x40a74	| lb_41c98
 	.long	0x40a82	| lb_4c19c
+	.long	0x40a94	| #lb_10874
+	.long	0x40a9c	| #lb_1087c
 	.long	0x40aae	| lb_4df9c
 	.long	0x40afc	| lb_4d0d8
 	.long	0x40b0e	| lb_4c19c
@@ -5214,6 +5231,7 @@ rom_relocs:
 	.long	0x42152	| #lb_0e35c
 	.long	0x4215a	| #lb_420c4
 	.long	0x42168	| lb_41c98
+	.long	0x42190	| #lb_0e35c
 	.long	0x421b2	| #lb_420c4
 	.long	0x421be	| lb_4010a
 	.long	0x42206	| lb_4da4c
@@ -5251,6 +5269,8 @@ rom_relocs:
 	.long	0x42baa	| #lb_10966
 	.long	0x42bb0	| #lb_10968
 	.long	0x42bcc	| lb_1096a
+	.long	0x42bf8	| #lb_1096c
+	.long	0x42bfe	| #lb_1096e
 	.long	0x42c1a	| lb_10970
 	.long	0x42c4e	| lb_120bc
 	.long	0x42c54	| #lb_13eda
@@ -5822,6 +5842,7 @@ rom_relocs:
 	.long	0x4a3a2	| #lb_0e6fe
 	.long	0x4a3b2	| lb_41c98
 	.long	0x4a3cc	| lb_41c98
+	.long	0x4a3f2	| #lb_4d5c6
 	.long	0x4a3fc	| lb_4d614
 	.long	0x4a416	| lb_4ff76
 	.long	0x4a482	| #lb_4a67e
@@ -5841,6 +5862,7 @@ rom_relocs:
 	.long	0x4a624	| lb_41c98
 	.long	0x4a630	| lb_4dcd4
 	.long	0x4a656	| lb_4da4c
+	.long	0x4a672	| #lb_4d5c6
 	.long	0x4a6ac	| lb_4da4c
 	.long	0x4a6b4	| lb_42c40
 	.long	0x4a710	| lb_4d94a
@@ -6061,8 +6083,11 @@ rom_relocs:
 	.long	0x4d504	| lb_413d6
 	.long	0x4d54c	| lb_413d6
 	.long	0x4d554	| lb_128d4
+	.long	0x4d57a	| #lb_4d5c6
 	.long	0x4d580	| #lb_0e35c
 	.long	0x4d59e	| #lb_4d5c6
+	.long	0x4d5b2	| #lb_4d5c6
+	.long	0x4d5be	| #lb_0e35c
 	.long	0x4d5d8	| lb_4ef78
 	.long	0x4d600	| lb_49746
 	.long	0x4d60a	| lb_41c98
@@ -6161,6 +6186,7 @@ rom_relocs:
 	.long	0x4eed2	| lb_4d99c
 	.long	0x4eede	| lb_42492
 	.long	0x4eeee	| lb_414a6
+	.long	0x4ef4a	| #lb_0e35c
 	.long	0x4ef68	| lb_46ff0
 	.long	0x4ef6e	| lb_47dfe
 	.long	0x4efec	| lb_41588
@@ -6182,7 +6208,9 @@ rom_relocs:
 	.long	0x4f36c	| set_palette_part_531c2
 	.long	0x4f378	| #lb_13810
 	.long	0x4f386	| set_palette_part_531c2
+	.long	0x4f398	| #lb_13910
 	.long	0x4f3a6	| set_palette_part_531c2
+	.long	0x4f3b8	| #lb_13910
 	.long	0x4f3c6	| set_palette_part_531c2
 	.long	0x4f3d6	| lb_531e0
 	.long	0x4f3e8	| lb_1390e+2
@@ -6216,6 +6244,7 @@ rom_relocs:
 	.long	0x4f712	| set_palette_part_531c2
 	.long	0x4f74e	| #lb_13990
 	.long	0x4f772	| lb_531e0
+	.long	0x4f792	| #lb_139d0
 	.long	0x4f7c0	| lb_531e0
 	.long	0x4f80e	| lb_13810
 	.long	0x4f82e	| lb_531e0
@@ -6358,8 +6387,10 @@ rom_relocs:
 	.long	0x50bb2	| #lb_41c7a
 	.long	0x50bc0	| lb_4cb0c
 	.long	0x50bd4	| #lb_50c0e
+	.long	0x50bde	| #lb_0ca00
 	.long	0x50be6	| #lb_0cbd8
-	.long	0x50cb0	| #lb_12000
+	.long	0x50c78	| #lb_0cad8
+	.long	0x50cc6	| #lb_0cad8
 	.long	0x50f3e	| lb_4d0d8
 	.long	0x51062	| lb_13e30
 	.long	0x5106e	| lb_13e30
@@ -6462,6 +6493,8 @@ rom_relocs:
 	.long	0x51d5e	| #lb_51d68
 	.long	0x51d76	| lb_41c98
 	.long	0x51d84	| lb_4c19c
+	.long	0x51d96	| #lb_10874
+	.long	0x51d9e	| #lb_1087c
 	.long	0x51db0	| lb_4df9c
 	.long	0x51df6	| lb_4d0d8
 	.long	0x51e08	| lb_4c19c
@@ -6693,12 +6726,15 @@ ram_relocs:
 	.long	0x0197e	| EXT_004c
 	.long	0x01984	| EXT_004b
 	.long	0x0198e	| EXT_7f801c
+	.long	0x019ca	| EXT_7f801c
 	.long	0x01a10	| EXT_0040
 	.long	0x01a4a	| EXT_7f801c
 	.long	0x01a60	| EXT_7f807a
 	.long	0x01a6c	| EXT_003e
 	.long	0x01a80	| EXT_003f
 	.long	0x01aac	| EXT_003e
+	.long	0x01abe	| EXT_7f807a
+	.long	0x01ae0	| EXT_7f807a
 	.long	0x01b08	| EXT_004d
 	.long	0x01b0e	| EXT_004c
 	.long	0x01b18	| EXT_004b
@@ -6750,7 +6786,9 @@ ram_relocs:
 	.long	0x02f6e	| EXT_004f
 	.long	0x02f74	| EXT_004f
 	.long	0x02f7a	| EXT_004e
+	.long	0x02f9c	| #EXT_0055
 	.long	0x02fa8	| EXT_0051
+	.long	0x03014	| EXT_7f81ee
 	.long	0x030a4	| EXT_0054
 	.long	0x030aa	| EXT_0052
 	.long	0x030b0	| EXT_0052
@@ -6768,8 +6806,11 @@ ram_relocs:
 	.long	0x03386	| EXT_0057
 	.long	0x03430	| EXT_0051
 	.long	0x03484	| EXT_0053
+	.long	0x0348c	| #EXT_7f81ee
 	.long	0x03492	| EXT_0055
+	.long	0x034ca	| #EXT_7f81ee
 	.long	0x034d0	| EXT_0055
+	.long	0x0351e	| #EXT_0052
 	.long	0x03544	| EXT_0055
 	.long	0x0354a	| EXT_0056
 	.long	0x035ec	| EXT_0056
@@ -6787,6 +6828,7 @@ ram_relocs:
 	.long	0x0390c	| EXT_0059
 	.long	0x03934	| EXT_0058
 	.long	0x03964	| EXT_0058
+	.long	0x039ac	| #EXT_0058
 	.long	0x039c2	| EXT_005c
 	.long	0x039e0	| EXT_005c
 	.long	0x03a02	| EXT_0059
@@ -6801,14 +6843,18 @@ ram_relocs:
 	.long	0x03b9c	| EXT_0060
 	.long	0x03bc2	| EXT_0060
 	.long	0x04cc8	| palette_part_2
+	.long	0x04df0	| #EXT_7d8000
 	.long	0x04e2c	| EXT_002f
 	.long	0x04e32	| vad_mob_7da000
+	.long	0x04e44	| #EXT_7da000
 	.long	0x04ffc	| watchdog_607000
 	.long	0x054a4	| EXT_0062
 	.long	0x054aa	| EXT_0063
 	.long	0x05aa8	| playfield_7d8000
 	.long	0x05af6	| playfield_7d8000
+	.long	0x05afc	| #EXT_7da000
 	.long	0x05b0a	| vad_mob_7da000
+	.long	0x05b10	| #vad_eof_7dbf00
 	.long	0x05b1e	| EXT_0063
 	.long	0x05b24	| EXT_0062
 	.long	0x05b2a	| vad_mob_slip_7dbf80
@@ -6826,10 +6872,12 @@ ram_relocs:
 	.long	0x05fa0	| EXT_0062
 	.long	0x05fa6	| EXT_0063
 	.long	0x05fb0	| EXT_002e
+	.long	0x0601c	| #EXT_7d8000
 	.long	0x06522	| EXT_0049
 	.long	0x06528	| EXT_0049
 	.long	0x06532	| watchdog_607000
 	.long	0x0653e	| playfield_7d8000
+	.long	0x06544	| #EXT_7da000
 	.long	0x06556	| playfield_7d8000
 	.long	0x065a4	| EXT_0062
 	.long	0x065aa	| EXT_0063
@@ -6843,6 +6891,8 @@ ram_relocs:
 	.long	0x06822	| palette_base_7c0000
 	.long	0x068d2	| #palette_base_7c0000
 	.long	0x068e6	| #palette_base_7c0000
+	.long	0x06902	| #EXT_7c0200
+	.long	0x06916	| #EXT_7c0200
 	.long	0x0693c	| vad_mob_7da000
 	.long	0x06a3e	| EXT_0063
 	.long	0x06a4c	| EXT_0063
@@ -6859,7 +6909,9 @@ ram_relocs:
 	.long	0x06fe0	| EXT_0065
 	.long	0x06ff8	| EXT_0065
 	.long	0x07042	| EXT_0065
+	.long	0x070b4	| #EXT_7d8000
 	.long	0x070d6	| EXT_0065
+	.long	0x071c8	| #EXT_7d8000
 	.long	0x07208	| EXT_0065
 	.long	0x073d8	| playfield_7d8000
 	.long	0x073f4	| EXT_0068
@@ -6917,6 +6969,7 @@ ram_relocs:
 	.long	0x09474	| watchdog_607000
 	.long	0x0948a	| watchdog_607000
 	.long	0x0cc0c	| EXT_00bc
+	.long	0x0cc12	| #EXT_7fb796
 	.long	0x0cc6c	| EXT_7fb794
 	.long	0x0cdc4	| EXT_00da
 	.long	0x0cdd2	| EXT_0099
@@ -6988,13 +7041,18 @@ ram_relocs:
 	.long	0x0e1b8	| EXT_010e
 	.long	0x0e1be	| EXT_009b
 	.long	0x0e1c2	| EXT_010f
+	.long	0x0e1c8	| #EXT_7f8400
 	.long	0x0e1d0	| EXT_0112
 	.long	0x0e1d6	| EXT_0113
 	.long	0x0e1dc	| EXT_0114
 	.long	0x0e1e2	| EXT_0115
+	.long	0x0e1e8	| #EXT_7fbc34
+	.long	0x0e1ee	| #EXT_7fbc40
+	.long	0x0e1f4	| #EXT_7fbc4c
 	.long	0x0e1fa	| EXT_0110
 	.long	0x0e208	| EXT_0111
 	.long	0x0e25a	| EXT_0092
+	.long	0x0e26a	| #EXT_7f8400
 	.long	0x0e272	| EXT_00a8
 	.long	0x0e27c	| EXT_010b
 	.long	0x0e300	| EXT_007b
@@ -7080,6 +7138,8 @@ ram_relocs:
 	.long	0x10ed6	| EXT_00fe
 	.long	0x10edc	| EXT_00fb
 	.long	0x10f50	| EXT_00ff
+	.long	0x10fe4	| #EXT_7fbbb6
+	.long	0x10fea	| #EXT_00fc
 	.long	0x11050	| EXT_011d
 	.long	0x1105a	| EXT_011c
 	.long	0x11064	| EXT_011c
@@ -7261,6 +7321,7 @@ ram_relocs:
 	.long	0x4222c	| EXT_00f5
 	.long	0x4223e	| EXT_00f6
 	.long	0x42250	| EXT_00f7
+	.long	0x42256	| #EXT_7f8400
 	.long	0x4225e	| EXT_00bc
 	.long	0x42264	| EXT_00f5
 	.long	0x42358	| EXT_00bc
@@ -7491,13 +7552,18 @@ ram_relocs:
 	.long	0x455f0	| EXT_00c2
 	.long	0x45602	| EXT_00bf
 	.long	0x4562a	| EXT_00b6
+	.long	0x4566a	| #EXT_7fbb54
 	.long	0x45670	| EXT_00ae
+	.long	0x4568e	| #EXT_7fb8a4
 	.long	0x45694	| EXT_00b5
 	.long	0x4569a	| EXT_00b6
 	.long	0x456a0	| EXT_00e6
+	.long	0x45760	| #EXT_7fbb54
 	.long	0x4576c	| EXT_007c
 	.long	0x45772	| EXT_00b5
+	.long	0x45778	| #EXT_00b6
 	.long	0x4577e	| EXT_00e6
+	.long	0x45784	| #EXT_7fb580
 	.long	0x4588e	| EXT_00e7
 	.long	0x45894	| EXT_00e8
 	.long	0x458de	| EXT_00e6
@@ -7628,6 +7694,7 @@ ram_relocs:
 	.long	0x4839a	| EXT_0101
 	.long	0x483a0	| EXT_0100
 	.long	0x483f2	| EXT_0102
+	.long	0x483fc	| EXT_0102
 	.long	0x4841e	| EXT_0102
 	.long	0x48442	| EXT_0100
 	.long	0x48448	| EXT_0101
@@ -7749,6 +7816,7 @@ ram_relocs:
 	.long	0x4919a	| EXT_008e
 	.long	0x491a0	| EXT_008d
 	.long	0x491ac	| EXT_009a
+	.long	0x491ca	| #EXT_7f8400
 	.long	0x491d4	| EXT_008d
 	.long	0x491da	| EXT_0087
 	.long	0x49218	| EXT_00c2
@@ -7756,6 +7824,7 @@ ram_relocs:
 	.long	0x49234	| EXT_00c2
 	.long	0x49268	| EXT_008a
 	.long	0x4926e	| #EXT_7fb746
+	.long	0x4928a	| #EXT_7f8400
 	.long	0x49296	| EXT_0087
 	.long	0x4929c	| EXT_0084
 	.long	0x4934e	| EXT_009a
@@ -7784,6 +7853,7 @@ ram_relocs:
 	.long	0x496ee	| EXT_00bc
 	.long	0x496fc	| EXT_00bd
 	.long	0x49728	| EXT_009b
+	.long	0x49750	| #EXT_00b0
 	.long	0x49756	| EXT_00ae
 	.long	0x49762	| EXT_009b
 	.long	0x49784	| EXT_7fb794
@@ -8007,6 +8077,8 @@ ram_relocs:
 	.long	0x4e72a	| EXT_0099
 	.long	0x4e732	| EXT_0074
 	.long	0x4e73a	| EXT_007b
+	.long	0x4e7f4	| #EXT_7f8400
+	.long	0x4e804	| #EXT_7fb776
 	.long	0x4ea8e	| EXT_00af
 	.long	0x4eb58	| #EXT_7fb776
 	.long	0x4eb5e	| EXT_00b6
@@ -8123,6 +8195,7 @@ ram_relocs:
 	.long	0x4f6b8	| EXT_0092
 	.long	0x4f6c0	| EXT_00af
 	.long	0x4f6ca	| EXT_00bf
+	.long	0x4f6d4	| #EXT_7c0110
 	.long	0x4f6e0	| EXT_009b
 	.long	0x4f6f2	| EXT_00c2
 	.long	0x4f71c	| #palette_part_0
